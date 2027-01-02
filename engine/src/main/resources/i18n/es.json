@@ -1658,6 +1658,7 @@
  "preview.charge_bonus_roll_d_and_3": "Bono de carga: tira 2D6 y conserva el más alto ({rule})",
  "preview.charge_bonus_roll_d_and_4": "Bono de carga: tira 1D3 y súmalo, en pulgadas, al Movimiento (Indolent Elites of the Hungering Throne)",
  "preview.charge_bonus_roll_d_and_5": "Bono de carga: tira 1D6 y súmalo, en pulgadas, al Movimiento",
+ "preview.charge_falls_short": "El camino mide {v}\": la carga se queda corta, pero la miniatura avanza hasta su Movimiento + el bono de carga",
  "preview.charge_meets_a_marker": "La ruta pasa cerca de un marcador de mina en {x},{y}. Si está activo: una tirada de herida con SHRAPNEL, y la carga falla si el modelo queda Derribado o Fuera de combate ahí.",
  "preview.charge_reach": "Alcance de la carga",
  "preview.charge_sets_off_a_mine": "La ruta activa una mina en {x},{y}: una tirada de herida con SHRAPNEL. Si el modelo queda Derribado o Fuera de combate ahí, la carga falla.",

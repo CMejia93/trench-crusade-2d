@@ -130,4 +130,38 @@ class ChargeOverObstaclesTest {
         assertEquals(1.0, duel(at = wire).let { g -> g.roughChance(g.models[0], g.plan(rough = false)!!) })
         assertTrue(ai.pickAction(legal.first, legal.second, SeededRng(1)) in legal.second)
     }
+
+    // ---------- RULES-39: the way may be longer than 12" ----------
+    /** Difficult ground, 2" a cell, all the way between a model at x 3 and an enemy at x 12. */
+    private val mud = { x: Int, _: Int -> (if (x in 4..11) Terrain.DIFFICULT else Terrain.OPEN) to 0 }
+
+    @Test fun `RULES-39 - an enemy in sight within 12 inches may be Charged when the way is longer, and the Charge falls short (Rulebook p18)`() {
+        val g = duel(x = 12, at = mud); val m = g.models[0]; val t = g.models[1]
+        assertNull(g.plan(rough = false)); assertEquals(listOf(clear), g.charges()); assertTrue(g.chargeBlocks().isEmpty())
+        val way = assertNotNull(g.declaredCharge(m, t))
+        assertTrue(way.need > 12); assertEquals(0.0, g.chargeChance(m, way, t)); assertEquals(0.0, g.chargeOdds(m, t, way))
+        val told = g.explainCharge(m, way, t).sections.flatMap { s -> s.lines.map { it.label } }
+        assertTrue(told.any { "falls short" in it && "${way.need}\"" in it }, "$told")
+        g.apply(clear, dice(4))   // Movement 6 + 4 = 10": five cells of Difficult ground
+        assertEquals(p(8), m.pos); assertTrue(!g.near(m, t) && m.chargedThisTurn)
+        assertTrue(!g.act.ended, "a failed Charge does not end the Activation"); assertTrue(g.charges().isEmpty() && g.legalActions().none { it is Action.Move || it is Action.Fight })
+    }
+
+    @Test fun `RULES-39 - not at an enemy over 12 inches away, and an enemy in the way is still the one to Charge (Rulebook p18)`() {
+        assertTrue(duel(x = 20, at = mud).charges().isEmpty())
+        val g = game(Triple(0, m("yeoman"), p(3)), Triple(1, foe, p(12)), Triple(1, foe, p(7)), at = { x, _ -> (if (x in 8..11) Terrain.DIFFICULT else Terrain.OPEN) to 0 })
+        assertEquals(listOf(Action.Charge(2)), g.charges()); assertEquals(mapOf(1 to ChargeBlock.IN_THE_WAY), g.chargeBlocks())
+    }
+
+    @Test fun `RULES-39 - the AI takes one only when a rule leaves nothing else (Rulebook p18, Court p36)`() {
+        val ai = HeuristicAi(Personality.AGGRESSIVE)
+        val g = duel(x = 12, at = mud); val legal = g.legalActions()
+        assertTrue(clear in legal)
+        for (seed in 1L..10L) { val a = ai.pickAction(g, legal, SeededRng(seed)); assertTrue(a != clear); assertEquals(ai.pickAction(g, legal - clear, SeededRng(seed)), a) }
+        // Wrathful ignores Difficult ground: its long way goes round a pit 6" deep and 7" wide, over the far end
+        val fiend = m("yoke-fiend").let { it.copy(abilities = it.abilities + "wrathful") }
+        val round = game(Triple(0, fiend, p(3, 0)), Triple(1, foe, p(13, 0)), at = { x, y -> Terrain.OPEN to (if (x in 5..11 && y < 6) 0 else 6) })
+        assertEquals(listOf<Action>(clear), round.legalActions())
+        assertEquals<Action>(clear, ai.pickAction(round, round.legalActions(), SeededRng(1)))
+    }
 }

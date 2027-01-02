@@ -565,7 +565,7 @@ private fun GameState.commands(m: ModelState): List<Action.Cast> {
         val cmds = LinkedHashSet<String>()
         for (a in legal) when (a) {
             is Action.Move -> cmds += "move"
-            is Action.Charge -> if (!a.dive && !a.rough && a.second < 0) cmds += "charge:${a.targetId}"
+            is Action.Charge -> if (!a.dive && !a.rough && a.second < 0 && chargePlan(f, model(a.targetId)) != null) cmds += "charge:${a.targetId}"
             is Action.Fight -> cmds += "fight:${a.targetId}:${a.weaponId}"
             is Action.Shoot -> if (a.at == null && a.mode.isEmpty()) cmds += "shoot:${a.targetId}:${a.weaponId}"
             else -> {}

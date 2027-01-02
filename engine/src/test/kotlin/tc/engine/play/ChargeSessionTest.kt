@@ -1,10 +1,12 @@
 package tc.engine.play
 
 import tc.engine.sim.Action
+import tc.engine.sim.Board
 import tc.engine.sim.InjurySpend
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
+import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
 import tc.engine.sim.Warband
 import java.util.concurrent.LinkedBlockingQueue
@@ -33,7 +35,7 @@ class ChargeSessionTest {
     }
 
     /** [mine], just Activated on open level ground, an Anointed Heretic Raider [gap] cells away, every other model far off. */
-    private fun activated(mine: String, gap: Int): Prompt.PickAction {
+    private fun activated(mine: String, gap: Int, ground: Board? = null): Prompt.PickAction {
         s = InteractiveSession(TestShared.data, Warband("me", listOf(mine, "leper-pilgrim")), Warband("ai", listOf("anointed-heretic-raider")),
             Scenario.I.withMap(MapLayout("bare", "Bare", 36, 36, emptyList())), 5L, 0, manualDeploy = false, blessingPrompts = true).noPause()
         s.endPauseMs = 0
@@ -41,6 +43,7 @@ class ChargeSessionTest {
         s.start()
         val pick = next() as Prompt.PickModel
         s.state.models[0].pos = Pos(13, 18); s.state.models[1].pos = Pos(1, 1); s.state.models[2].pos = Pos(13 + gap, 18)
+        ground?.let { s.state.board = it }
         s.chooseModel(pick.candidates.first { it.id == 0 })
         return next() as Prompt.PickAction
     }
@@ -69,4 +72,14 @@ class ChargeSessionTest {
         assertTrue(after.charges.isEmpty()); assertEquals(mapOf(2 to tc.engine.i18n.Tr.t("prompt.charge_moved")), after.blockedCharges)
     }
     @Test fun `and so does one with a Melee Weapon`() = charges("lazarist-prophet+sword-axe")
+
+    @Test fun `RULES-39 - a Charge that falls short is shown at 0 percent with its whole way, and can be made (Rulebook p18)`() {
+        val p = activated("lazarist-prophet+sword-axe", 9, Board(36, 36, List(36 * 36) { if (it % 36 in 14..21) Terrain.DIFFICULT else Terrain.OPEN }))
+        val o = p.charges.single(); val m = s.state.models[0]
+        assertEquals<Action>(Action.Charge(2), o.action); assertEquals(0.0, o.chance); assertTrue(o.need!! > 12 && o.routeSplit in 1 until o.route.orEmpty().size)
+        val told = tc.engine.i18n.Tr.t("preview.charge_falls_short", "v" to o.need)
+        assertTrue(o.explain.any { e -> e.sections.any { x -> x.lines.any { it.label == told } } })
+        s.act(o.action); next()
+        assertTrue(m.pos.x > 13 && !s.state.near(m, s.state.models[2]))
+    }
 }

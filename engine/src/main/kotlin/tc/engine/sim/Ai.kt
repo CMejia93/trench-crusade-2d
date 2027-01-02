@@ -565,6 +565,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action {
         val m = g.active!!
+        // RULES-39: a Charge that always falls short is weighed only when a rule leaves nothing else (Wrathful, Call of the Flesh)
+        if (legal.all { it is Action.Charge && !it.dive && !it.rough && g.chargePlan(m, g.model(it.targetId)) == null }) return legal.first()
         val flags = g.act
         val gunner by lazy { shootsBest(g, m) }
         val baseline by lazy { potentialAt(g, m, m.pos, canShoot = !flags.shot, moved = false, gunner = gunner) }
@@ -889,7 +891,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     (if (m.acedia) sureGain(g, m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId)) * p.aggression else 0.0)
                 is Action.Charge -> {
                     val t = g.model(a.targetId)
-                    val plan = g.chargePlan(m, t, a.dive, rough = a.rough)!!
+                    val plan = g.chargePlan(m, t, a.dive, rough = a.rough) ?: continue   // RULES-39: one that always falls short is not worth it
                     val past = pastMines(g, m, t, plan)
                     if (past == 0.0) continue   // it would halt to defuse a mine out of reach of its target
                     val reach = chargeReach(g, m, t, plan, past)

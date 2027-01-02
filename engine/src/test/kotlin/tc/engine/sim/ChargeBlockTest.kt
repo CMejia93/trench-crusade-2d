@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
 class ChargeBlockTest {
     private val data = TestShared.data
     private fun p(x: Int, y: Int) = Pos(x, y)
-    private fun game(vararg ms: Triple<Int, ModelDef, Pos>, rough: Set<Pos> = emptySet(), setUp: (GameState) -> Unit = {}): GameState {
-        val b = Board(30, 7, List(210) { i -> if (Pos(i % 30, i / 30) in rough) Terrain.DIFFICULT else Terrain.OPEN })
+    private fun game(vararg ms: Triple<Int, ModelDef, Pos>, setUp: (GameState) -> Unit = {}): GameState {
+        val b = Board(30, 7, List(210) { Terrain.OPEN })
         val g = GameState(data, b, ms.mapIndexed { i, (s, d, at) -> ModelState(i, s, i, d, at) }, 5, TestShared.cache, ArrayList())
         g.startTurn(SeededRng(1)); setUp(g); g.beginActivation(g.models[0])
         return g
@@ -46,8 +46,10 @@ class ChargeBlockTest {
         assertEquals(setOf(1), g.charges()); assertEquals(mapOf(2 to ChargeBlock.IN_THE_WAY), g.chargeBlocks())
     }
 
-    @Test fun `no route within 12 inches, Difficult ground counted twice (Rulebook p18, p19)`() {
-        val g = game(Triple(0, m("lazarist-prophet"), p(3, 3)), Triple(1, raider, p(14, 3)), rough = (0..6).flatMap { y -> (5..10).map { p(it, y) } }.toSet())
+    @Test fun `no clear way at all and the climb over 12 inches (Rulebook p18, p19)`() {
+        val b = Board(30, 7, List(210) { Terrain.OPEN }, List(210) { if (it % 30 >= 13) 4 else 0 })
+        val g = GameState(data, b, listOf(ModelState(0, 0, 0, m("lazarist-prophet"), p(3, 3)), ModelState(1, 1, 0, raider, p(13, 3))), 5, TestShared.cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
         assertTrue(g.charges().isEmpty()); assertEquals(mapOf(1 to ChargeBlock.NO_WAY), g.chargeBlocks())
     }
 
