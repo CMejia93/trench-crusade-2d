@@ -156,6 +156,12 @@ class TargetRowTest {
         d.bar("end"); assertEquals(listOf<Any>(Action.End), d.sent)
     }
 
+    @Test fun `APP-270 an order that is the only way still says what is ordered`() {
+        fun one(spell: String, cmd: String, label: String) = wayLabels(listOf(tc.engine.play.TargetWay(cast = tc.engine.play.CastView(Action.Cast(spell, 1, 0, cmd), label, 0)))).single()
+        assertEquals("${ActCat.Cast.icon} Hegemon's Will: move", one("hegemons-will", "move", "Hegemon's Will: move"))
+        assertEquals("${ActCat.Cast.icon} Slavemaster: sacrifice", one("slavemaster", "sacrifice", "Slavemaster: sacrifice"))
+    }
+
     @Test fun `APP-269 an ordered Move has the movement button on and says who moves`() {
         val d = show { it.ordered(tc.engine.sim.Command.MOVE) }
         val p = d.prompt as Prompt.PickAction
