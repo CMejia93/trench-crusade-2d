@@ -366,7 +366,7 @@ internal object WreckShapes {
      * load inside is seen from above too. Lying so, its axles stand upright.
      */
     fun Maker.wagon(oh: Double, load: Load) {
-        val row = own.map { it.first }.toSortedSet().toList(); val runs = ArrayList<MutableList<Double>>()
+        val row = own.map { it.first }.distinct().sorted(); val runs = ArrayList<MutableList<Double>>()
         for (a in row) if (runs.isEmpty() || a - runs.last().last() > 1.5) runs += mutableListOf(a) else runs.last() += a
         for (r in runs) if (r.first() > -len + 1) half(r.first() - 0.5, r.last() + 0.5, oh, load) else half(r.last() + 0.5, r.first() - 0.5, oh, load)
         // thrown out through the break and over the ground beside it
