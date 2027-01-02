@@ -60,8 +60,22 @@ He asked for changes before P2. Built (`WreckShapes.kt`, new kinds in `Dress`), 
 - **Sight:** a cell of a large piece with none of it in it hid everything behind it; it hides nothing now.
 - The limit is 3,000 triangles a piece, its litter included; the cost on the Tank Graveyard is still to measure (P2, step 7).
 
+## Amendment (2027-01-02, second answer and P2)
+Christian's second answer: the machine gun pointed through its pit, the mortar's mouth looked closed, the rest is fine; taken as the yes at the gate.
+- The machine gun pit is 4" x 5" with a 1" gap before the barrel; the mortar has an open bore.
+- **Step 6:** redrawn: the seven pieces of `PieceShapeTest.LATER` (the list is gone), all three statues, crates, ammunition boxes, shells, rocks, rubble, columns, tank traps and the wheels of `TableScatter`. Sandbags, barrels, bunks, hills and rock shelves stay: they read well, or models stand on their levels (SCENARIOS-41 is about those).
+- What blocks sight follows where the outline changed: statues (`LandmarkShape`), the landship's sides, the crane's mast and arm (`SolidParts`), shells and columns (`ObstacleShape`). Battens, lids, struts, cables and folds are drawn only; `EyeSeesTest` lets 20 lines of 200 pass through a crane's picture, as for a walkway's rails.
+- **Step 7:** Tank Graveyard 19,530 to 38,834 triangles, its mesh built in 11 ms instead of 6 (JVM, msi); all tables together 524,502 to 671,708. 54 frames a second while the view was dragged on the emulator (not a phone). The opening time in the app was not measured: phone test APP-299.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T07:24:16-05:00 | 2027-01-02T07:55:38-05:00 | 0h 31m | 806eaebe | part: P1 (steps 1 to 5), stale check: no drift; 3,345 engine and 675 app tests green, not merged; gate: does Christian like the vehicles? Left: P2 (steps 6, 7), the 07 smoke step, SIM-72 to measure after this |
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T08:46:00-05:00 | 2027-01-02T09:37:56-05:00 | 0h 51m | ab9c6934 | part: the changes Christian asked for at the gate; 3,348 engine and 675 app tests green, not merged; gate: does Christian like them? Left: P2 (steps 6, 7), the 07 smoke step |
+| claude/project-thread-tuwll1 (msi) | 2027-01-02T09:43:00-05:00 | 2027-01-02T10:24:25-05:00 | 0h 41m | f2d090bd, e2e71626, 159ad546 | done: the second answer, P2 (steps 6, 7); quick suite 3,348 passed and the 2 that failed fixed and green, 675 app tests; seen in the app on the emulator |
+
+## Outcome (2027-01-02)
+**Intent:** 3D terrain models that are less square and richer, with round wheels and no panel through another.
+**Applied solution:** two new solids, `ObstaclePart.Prism` and `Wheel`, draw round bars, wheels and sloped plates and block sight as they are drawn. Vehicles and guns redrawn (`WreckShapes.kt`), new kinds of them (tanks, lorry, tractor, machine gun, mortar, siege gun, pits, wagons, factory pieces) at Christian's wish, then the rest of the catalogue that read as boxes. `PieceShapeTest` checks every piece: nothing through a panel, no two colours on one face, at most 3,000 triangles. `PROTOCOL` 49. Differences from the plan: the amendments above.
+**Left out:** the opening time of the table on a phone (phone test).
+**Phone test:** APP-299.

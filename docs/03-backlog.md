@@ -12,7 +12,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is; UI items first, Christian 2026-12-24)
 - **APP-298** [Sonnet]: in a match, a side's faction and variant in the warbands panel open their rules, in the Builder's Core rules panel. Plan: `docs/plans/2027-01-02-app-298-faction-rules-in-a-match.md`.
-- **APP-299** [Opus] (not while SIM-72 measures; gate after P1: Christian sees the vehicles): 3D terrain models with round wheels and more detail, no panel through another. Plan: `docs/plans/2027-01-02-app-299-terrain-models.md`.
 - **SCENARIOS-45** [Opus] (its games not while an AI item measures on the same PC): no door, window or hole of a building is completely shut by another piece: a check for every table, the Town Square, Factory and Gun Line corrected. Plan: `docs/plans/2027-01-02-scenarios-45-openings-kept-clear.md`.
 - **SCENARIOS-41** [Opus] (gate after P1: Christian sees one bend): trenches and raised ground with corners cut at 45°, diagonal runs and rings. Plan: `docs/plans/2027-01-02-scenarios-41-43-angled-trenches-turned-pieces.md`.
 - **SCENARIOS-42** [Opus] (⛓ waits for APP-299 and SCENARIOS-41: same lines): loose terrain pieces turned in steps of 15° in the map builder, drawn and played at that angle. Plan: `docs/plans/2027-01-02-scenarios-41-43-angled-trenches-turned-pieces.md`.
