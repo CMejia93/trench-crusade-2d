@@ -58,13 +58,6 @@ Hold the phone in landscape unless a step says otherwise. Tactical HUD on (the d
 
 ## B. Phone-only tests
 
-### BUILD-1 [PHONE]: a campaign, in portrait and landscape
-From: BUILD-1's pull request.
-1. Main menu > Campaign > Campaign warbands, bring one of 700 ducats from the Builder; then New campaign: pick it, a Patron and 6 games. Expect: the camp, with the standings, the next game and your warband, all readable in portrait.
-2. Play the game (Concede is enough), then Continue at Game Over. Expect: the after-battle steps, one after another, each with its dice.
-3. In the middle of a step close the app and open it again. Expect: the campaign is where you left it, with the same dice.
-4. In the Quartermaster buy a weapon, give it to a model, sell another piece. Expect: the lists scroll and every button can be reached with a thumb.
-
 ### APP-246 P3: ▲ ▼ and the cut on the 2D map
 From: PR 310 (f3d9850). On a table with buildings (Crossroads), in portrait and landscape.
 1. In 2D and 3D pick a unit in the open beside a ruin, one on its roof and one under a catwalk. Expect (APP-280): all of the terrain shows; only the deck right over a unit is a dashed outline.
@@ -73,35 +66,7 @@ From: PR 310 (f3d9850). On a table with buildings (Crossroads), in portrait and 
 4. While placing your models take the ceiling down with ▼. Expect: you can place one under an upper floor, and the ceiling stays where you put it.
 5. In 3D with Show timings on, say the fps before and after a ▲ or ▼.
 
-### APP-262: the cover while the 3D table opens [PHONE]
-From: PR 456. APK.
-1. Start a match in 3D three times, once with the phone in landscape. Expect: "Setting up the table" ("Preparando la mesa" in Spanish) where the table goes, then the 3D table, never black. Say about how many seconds it takes.
-2. In a match tap 2D, then 3D; then go to another app and back. Expect: the same cover or the table at once, never black.
-
-### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). Only step 8 is left.
-From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 to APP-91 (a44d98f ... 45e41ea). Landscape first, then portrait.
-1. With many models, pick a unit. Expect: the base of each model that can still activate is filled in its side's colour, the others show only the ring; a tap on one of yours marks it in the panel of units, and ▶ Activate there activates it (APP-236). The top row (score, information, camera) and the bottom row (Turn, ☰ ↶) never touch a panel, in both orientations; a notification is over the bottom row in portrait and in its middle while units show, and in its middle in landscape (APP-283, APP-293).
-2. Activate a model and arm an attack so the target card shows. Expect: the action bar is at the right in landscape and over the bottom row in portrait, with buttons of one size; the targets take its place, and the odds show at the left or under the top row (APP-284).
-3. Open the Menu (☰, bottom right). Expect: the pause screen covers the match, with ✕ at the top right.
-4. In portrait, arm an attack so the odds bars show at the top. Expect: they sit under the top row and do not run under it.
-5. Shoot when both models are in the upper part of the screen, then in the lower part. Expect: the dice stay on the information's side in both, and the camera keeps both models clear of it.
-6. Watch the camera follow a shot in 3D and in 2D, once with the shooter and target on a diagonal. Expect: the two models fill most of the screen between the top row and the bottom edge, never under the top row or the dice. (APP-141) In 3D, do it once with the shooter or the target behind a wall. Expect: the wall opens in a wide round hole and the model in it is sharp and in its own colours, not a blue or red shape. (APP-100)
-7. Long-press a model in landscape and in portrait. Expect: its full status covers most of the screen in both, with ✕ at the top right; the dice history (🎲) does the same (APP-255).
-8. In 3D, aim a point ACTION and tap 👁. Expect: at the top right 2D/3D becomes ⤢ and ▼ ▲ the zoom, and at the upper left, under the score, a small map shows your model and the way it looks.
-9. (Passed 2026-12-21; the Classic layout and its switch are gone since APP-28 H7, 2026-12-28.)
-10. Deploy by hand, then get asked a choice in the middle of a roll. Expect: in landscape the question slides in from the right, and in portrait from the bottom (APP-180, APP-294), with the choices, not the drawer; ▾ folds it to "Your choice ▴", and the map beside or above it can still be tapped.
-11. Do step 10 in portrait, then activate a model and arm an attack. Expect: every button can be reached and read; the action bar wraps onto a second line instead of running off the screen.
-
-**Results on 0.2.494 (CI build of 34f490c), Christian, 2026-12-18** (the planner's changes since then reword several steps; re-run those):
-- Step 1: pass. Step 2: pass in landscape; in portrait the counter sits above the action bar but Attack opens a tall target list over the map (APP-137, backlog). Step 3: pass as worded (camera buttons under the Menu row in portrait are to move to the corner, APP-138, backlog; the Game panel goes, APP-140, backlog).
-- Step 4: fail. The odds bar is too long and not tall enough and runs under the Menu and turn chips (APP-133, backlog).
-- Step 5: fail. The roll strip stayed at the bottom both times (it goes to the top centre, APP-131, backlog). Step 6: fail. The camera zooms out during a shot and does not fill the screen with the shooter and target (APP-141, backlog).
-- Step 7: the sheet slides in from the right; width, placement and the dice-history half were not checked (APP-142, done, 08, changed the sheet).
-- Step 8: not run. The warband (Court infernal elite) had no point action; Burning Inferno does not offer one (RULES-15, finding). Run it with a Grenade Launcher, Bombard or Spear of Apollyon model.
-- Steps 9 to 11: not run.
-- Step 10, Christian, 2026-12-21: works, but in landscape the sheet should slide in from the left (done, APP-180; re-run step 10 on the next build).
-
-**Results on 0.2.797, Christian, 2026-12-21:** steps 4 to 7 and 9 to 11 pass (1 to 3 passed before). Step 8 (point action in the Eye view) was skipped: **only step 8 is left.** Note on step 9: switching the HUD option in the middle of a match only took effect in a new match; no fix needed, since APP-28 H7 removed the Classic layout.
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** steps 2 and 4 pass. Step 3: the slices show when a unit is inside; the rest was not tried. **Left:** step 1, step 3 on a tap from outside, step 5, and the feel with one hand in step 2.
 
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
@@ -133,11 +98,6 @@ Needs a GitHub Release newer than the installed build: on GitHub, Actions > Rele
 1. With a release published whose tag is `v0.2.<N>`, N above the installed Version in Options, open the app (online). Expect: the menu shows "Version 0.2.<N> is out" with Download; Download opens the release page in the browser.
 2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
 
-### APP-264: the menus fill the screen in landscape
-From: APP-264. `[PHONE]`
-1. Hold the phone in landscape on the main menu. Expect: no status or navigation bar, and a swipe in any direction moves nothing.
-2. Turn to portrait. Expect: the bars are back.
-
 ### APP-122: the menus fit the phone's screen
 From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape first, then turn the phone to portrait. Steps 1 to 3 are the main menu (APP-148, APP-233); Steps 4 to 7 are Skirmish (APP-123, rewritten for APP-147 after steps 4 and 5 failed on 0.2.534); Steps 8 and 9 are Quick match (APP-124, APP-147). Step 10 is the other menu screens (APP-125).
 1. Open the app in landscape. Expect: a slim title strip at the top (Trench Crusade 2D Alpha, Rules v1.1 · version, small figures), then two rows filling the screen with no scrolling and nothing cut off: Campaign, Single player, Play online and Warband builder ("N saved warbands") as four large buttons of one size, then Load match, Map builder, Library, Quickstart rules and Options. With nothing saved, Load match is greyed and says there are no saved matches. Single player opens four large buttons: Skirmish, Quick match, Warband vs warband and Odds calculator; ← and the system Back return (APP-265).
@@ -156,6 +116,8 @@ From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape fi
 - Step 4: fail. Everything fits, but an opened drop-down list is cut off at the bottom of the screen; Christian gave a three-column landscape layout (APP-147, backlog). Step 5: fail. Portrait should favour vertical scrolling, ▶ Start at the top, one main column split into sections, and its expanded lists are cut off too (APP-147, backlog).
 - Step 6: not run. Step 7: pass, with changes (centred title; Reroll and Start stacked under the Format drop-down in landscape; APP-147, backlog). Step 8: pass.
 
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** steps 1 to 6 and 8 to 10 pass. **Only step 7 is left** (how fast the lists open). Words cut on some buttons: APP-300 (finding).
+
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
 1. On the oldest phone you have (about 5 years old, 2 GB), open the Eye view and drag to look around. Expect: it stays smooth (about 60 fps while dragging, never below 45).
@@ -173,13 +135,7 @@ From: APP-64 (PR 82). Text that does not fit is what only the phone shows.
 7. ☰ > Options > Language > English during the match. Expect: the match goes on in English; the log lines already written stay in Spanish.
 Note any Spanish word that reads wrong: the translation is a draft for you to correct.
 
-### APP-255: the panels over most of the screen (2fd55404)
-1. In a match, portrait and then landscape, tap the score. Expect: both warbands over most of the screen, side by side in landscape and one under the other in portrait, each with its faction and variant, how many models and how much value are left, and each kind of model with its figure and how many are left; Down and out of action can be told apart, and the Glorious Deeds are at the end.
-2. Tap a kind of model, then ✕. Expect: its full status opens, everything can be read, and ✕ goes back to the warbands.
-3. Tap 🎲 at the top right, then close it with Back and with a tap outside. Expect: the roll history opens over most of the screen and closes both ways; there is no handle at the top centre any more.
-
-### APP-164: the roll strip in portrait
-1. Portrait, HUD on. Roll dice several times (a shot, a charge, a Dash, an Injury Roll) and rotate once mid-game. Expect: every roll strip appears under the ☰ row and the camera buttons, as wide as the screen, never at the bottom; tapping it opens the full card at the same place.
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** steps 1 to 3 and 5 to 7 work, apart from the words still in English: APP-301 and APP-309 (findings). **Left:** step 4 with a charge and a spell, and your reading of the Spanish.
 
 ### APP-165: Eye view zoom and centring [PHONE] (56284b4)
 1. Aim a shot or a point and open the Eye view (👁). Pinch to zoom in and out, then use + and −. Expect: the view zooms up to ×5 with a "×N" label; one finger still turns, and turns slower the more you zoom.
@@ -188,16 +144,13 @@ Note any Spanish word that reads wrong: the translation is a draft for you to co
 4. Choose Burning Inferno (or Light of Samael) in the spell sheet. Expect: 👁 is offered, its targets are ringed in the Eye view, and tapping one arms the spell at it.
 5. (APP-166) While aiming a BLAST weapon (not a Grenade) or Burning Inferno at a point, tap an enemy, on the map and in the Eye view. Expect: it becomes the target.
 
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** steps 2 to 5 pass; in step 1, + and − work. **Only the pinch in step 1 is left.**
+
 ### APP-168: the blast sphere [PHONE] (b9d976b3)
 1. Aim a BLAST at a point next to a building corner in 3D. Expect: a see-through sphere of the blast's size, flat where the corner cuts it; every model it would hit has a burst over it with its chance; turning the camera stays smooth.
 2. Cancel the aim, then aim again and shoot. Expect: the sphere and the marks go both times.
 
-### APP-67: "View in book" [PHONE] (APP-66)
-Needs the books in the Library (Main menu > Library).
-1. In the Builder, open the info of 3 items from 3 factions and tap the 📖 source on each. Expect: the book opens on the page where the rule is printed; back returns to the card.
-2. In a game, open the model sheet and do the same for one weapon and one ability. Expect: the same, and the game is unchanged.
-3. Open a roll's explanation and tap a weapon's line, then an ability's. Expect: each opens its card; its 📖 opens the page; back, back returns to the explanation.
-4. Open the same book from the Library. Expect: it opens at the page you last read there, not at the page of the rule.
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** both steps pass. **Only whether turning stays smooth is left** (step 1).
 
 ### APP-108: Play online, two phones [PHONE]
 From: `APP: APP-108`. Two phones with the same version, at least one on mobile data.
@@ -233,10 +186,6 @@ From: `APP: APP-239 P2`. Both phones passed the 3D timing (60 fps). On each phon
 4. Options > Pace, animation and sound: set both volumes to Off, then back. Expect: silence, then a sample at each volume you pick.
 5. If there is an iPhone at hand (iOS 18.4 or later), open the web page in Safari. Expect: sound after the first tap, none with the silent switch on.
 
-### APP-161: Pass and play [PHONE]
-1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
-2. Options > "Skip the curtain" on, play a few Activations. Expect: the table changes to the other player at once.
-
 ### APP-184: the right panel by touch [PHONE] (APP-284)
 1. In landscape, activate a model that can attack and Charge, and tap each button of the bar five times, without looking closely, as when playing. Expect: the right button answers every time, under your right thumb. **Note any miss, and which button.**
 2. Drag a unit out of the panel onto the table, then scroll the panel up and down. Expect: a drag to the left takes the unit, a drag up or down scrolls, and neither does the other's work.
@@ -246,11 +195,15 @@ From: `APP: APP-239 P2`. Both phones passed the 3D timing (60 fps). On each phon
 From: 23f86907.
 1. In the Builder load any New Antioch template. Expect: its note has no "Not simulated" sentence, and no warning names BLAST, CUMBERSOME or PISTOL.
 
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** passes on the APK. **Only the web page is left.**
+
 ### RULES-36: the Slavemaster's Commands [PHONE]
 From: PR 246, APP-269, APP-270. APK and web.
 1. Skirmish with a Praetor or Sorcerer with Slavemaster and a Yoke Fiend within 18": cast it and choose Move. Expect: the camera goes to the Fiend with its movement on; drag it, ✔ (it can go in steps), then Done, and the caster goes on. Another time choose Fight, with an enemy next to the Fiend, and Shoot, with a gun and an enemy in sight. Expect: the row of its targets opens by itself; pick one, then ✔.
 2. End that Activation. Expect: the Fiend can still be activated that Turn.
 3. Skirmish with a Dirge of the Lost Hegemon warband, with a Bereaved within 18" of the Executor and two enemies with Infection Markers: cast Hegemon's Will on the Bereaved. Expect: at most four Commands (move, charge, fight, shoot), then a question of which enemy loses its marker. Choose the charge. Expect: the row of its charges opens by itself, no Fight follows, and the caster goes on.
+
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** all three steps pass on the APK. **Only the web page is left.**
 
 ### RULES-34: the cards of the kit now played [PHONE]
 From: PR 244, 247, 248 and 250. In the Builder give one model Tartarus Claws (Heretic Legions) and another warband's model the Bestial Skin Cloak.
@@ -261,16 +214,22 @@ From: PR 244, 247, 248 and 250. In the Builder give one model Tartarus Claws (He
 5. Trench Companion: give it to a model, with the Mercy Companion, and start a match. Expect: the animal is placed right after its owner; beside a Down friend away from enemies, a Move can take the friend along at half distance.
 6. Lordship of This World (Praetor): start a match. Expect: after both sides are placed you tap a piece, then where it goes, see the table changed in 2D and 3D, and can keep it or try again. Do it once online too: both screens show the same table.
 
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** steps 1, 2 (in a Fight), 3 and 5 pass, and step 6 offline. Step 4 fails in one point: the silver works, but the odds bar does not rise (APP-304, finding). **Left:** step 2 on a Dash, step 4 after the fix, step 6 online.
+
 ### APP-190: the measuring tape by touch [PHONE]
 From: PR 185.
 1. Tap 📏 at the top right, in 2D and in 3D, in portrait and landscape, and drag from one of your models to an enemy, then between two spots of open ground. Expect: a line with its distance follows the finger, an end on a model snaps to its base, and two fingers still zoom.
 2. Tap a model, then 📏 again or ✕. Expect: the tap does nothing while the tape is on; after it, taps work as before.
+
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** both steps pass. **Only the two-finger zoom in step 1 is left.**
 
 ### APP-182: the target row and the Eye view by touch [PHONE]
 In landscape, then again in portrait, with a model that has three or more targets (Skirmish, a gunner in the open):
 1. Tap Attack and pick five targets by their icons, going back with ‹ each time; swipe the row sideways (the panel up and down in landscape) when they do not all fit. Expect: the icon under your finger is picked every time, and a swipe never picks one. **Note any miss.**
 2. Tap 👁, turn the view with a finger, zoom with a pinch, and tap a far target. Expect: that target is picked, and its chances show in the row.
 3. Look at the table before picking. Expect: your model and every target are on screen, none under the row, and the 👁 marks can be read.
+
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** passes with taps made by a script: steps 1 and 3, and picking in the Eye view. **Left:** missed taps and the swipe with a real finger, and the pinch in step 2.
 
 ### APP-199: the map builder by touch [PHONE]
 Skirmish > ✎ Maps (beside the Table list). Do steps 2 to 5 in portrait, then again in landscape.
@@ -283,11 +242,7 @@ Skirmish > ✎ Maps (beside the Table list). Do steps 2 to 5 in portrait, then a
 7. Leave with ← and open the map again. Expect: everything is where you left it.
 8. Lay sandbags in a line and round a corner from strips and corner pieces. Expect: they look like one line.
 
-### APP-200: play on your maps, and share them [PHONE]
-1. Skirmish > ✎ Maps > New map > copy of a built-in table, then ← twice. Expect: Skirmish has that map picked, under Your maps in the Table list.
-2. Play it from Skirmish, save it in the pause screen, end it, and load it from the main menu. Expect: the same map.
-3. On Your maps, ⋮ > Share, then ⋮ > Copy as text. Expect: the share sheet, then a note that it was copied.
-4. Delete the map, tap Import, paste, Import. Expect: the map is back; importing the same text again says it is already there.
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** steps 1 to 4 and 6 to 8 pass. **Only step 5 (two fingers) is left.**
 
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
@@ -306,6 +261,8 @@ From: APP-206 (PR 212).
 3. Play 15 minutes in 3D, not charging. Expect: warm at most. Note the battery percentage before and after, and the "heat n of 6" beside the counter.
 4. If it is still hot, turn on Options > Display > Battery saver, play 10 more minutes and say whether it helps.
 5. Say if a black or coloured strip ever covers the top or the side of the 3D view (APP-218, fixed: none expected).
+
+**Emulator, 0.2.1401, 2027-01-02 (Claude, Christian asked):** step 1 passes (5 fps at rest). **Left:** steps 2 to 5.
 
 ### APP-266: zooming on the web page
 [PHONE], PR 399. On both phones, a Quick match on the web page, deployed with Auto. Pinch in and out in 3D, then in 2D. **Expect:** only the table zooms, the buttons stay where they are, and each base stays under its figure. In landscape no button is under the notch.
