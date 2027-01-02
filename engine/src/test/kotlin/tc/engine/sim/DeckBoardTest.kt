@@ -50,7 +50,7 @@ class DeckBoardTest {
         val old = MapLayout("old", "Old", 20, 12, listOf(Placement(TerrainPieces.gunDeck(), 6, 5, single = true)), zone = 3)
         val v2 = Json { encodeDefaults = true }.encodeToString(MapDto.serializer(), MapIo.toDto(old).copy(schemaVersion = 2))
         assertTrue("\"schemaVersion\":2" in v2)
-        assertEquals(Maps.board(old).features, Maps.board(MapIo.fromJson(v2)).features)
+        assertEquals(Maps.board(old).features.map { it.copy(dress = null) }, Maps.board(MapIo.fromJson(v2)).features)
     }
 
     @Test fun decksCrossTheWireAndEveryCopy() {

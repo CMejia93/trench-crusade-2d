@@ -30,6 +30,34 @@ object BattlefieldPieces {
         return c.build(name, "Gun pit: a field gun 2\" high in a ring of 1\" sandbags, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.GUN_PIT)
     }
 
+    /** APP-299: a heavy machine gun in its pit, 4" x 5", firing through a 1" gap in the sandbags before it, and a trench mortar in its own, 5" x 5": as [fieldGunPit], sandbags on three sides and open at the back. */
+    fun machineGunPit(name: String = "Machine gun pit"): Piece {
+        val c = Canvas(4, 5)
+        c.rect(0, 0, 4, 5)
+        for (x in 0..3) { c.cover(x, 0, 1, Look.SANDBAGS); c.cover(x, 4, 1, Look.SANDBAGS) }
+        for (y in listOf(1, 3)) c.cover(3, y, 1, Look.SANDBAGS)
+        for (x in 1..2) c.cover(x, 2, 1, Look.GUN)
+        return c.build(name, "Machine gun pit: a machine gun in 1\" sandbags with a gap to fire through, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.MACHINE_GUN_PIT)
+    }
+    fun mortarPit(name: String = "Mortar pit"): Piece {
+        val c = Canvas(5, 5)
+        c.rect(0, 0, 5, 5)
+        for (i in 0..4) { c.cover(i, 0, 1, Look.SANDBAGS); c.cover(i, 4, 1, Look.SANDBAGS); c.cover(4, i, 1, Look.SANDBAGS) }
+        for (x in 2..3) for (y in 1..2) c.cover(x, y, 2, Look.GUN)
+        return c.build(name, "Mortar pit: a trench mortar 2\" high in 1\" sandbags, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.MORTAR_PIT)
+    }
+    /** APP-299: a siege gun in a round pit, 10" across: a ring of 1" sandbags, 4" of it open at the back (the west). */
+    fun greatGunPit(name: String = "Siege gun pit"): Piece {
+        val c = Canvas(10, 10)
+        fun within(x: Int, y: Int) = (x - 4.5) * (x - 4.5) + (y - 4.5) * (y - 4.5) < 24
+        for (x in 0..9) for (y in 0..9) if (within(x, y)) {
+            val rim = (-1..1).any { i -> (-1..1).any { j -> !within(x + i, y + j) } }          // whole corners: the ring holds together
+            if (rim && !(x < 2 && y in 3..6)) c.cover(x, y, 1, Look.SANDBAGS) else c.put(x, y)
+        }
+        TerrainPieces.greatGun(c, 2, 3)
+        return c.build(name, "Siege gun pit: a siege gun 3\" high in a ring of 1\" sandbags, open at the back: Cover, its shield blocks sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.GREAT_GUN_PIT)
+    }
+
     /** The trunk of a tree the shells left standing, 3" high, or a [group] of three: blocks sight, gives Cover, climbed, not stood on. */
     fun shatteredTrunk(group: Boolean = false, name: String = if (group) "Shattered trunks" else "Shattered trunk"): Piece {
         val c = if (group) Canvas(2, 2) else Canvas(1, 1)

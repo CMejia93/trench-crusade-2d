@@ -109,6 +109,8 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
                         Dress.FOUNTAIN -> made(BASIN) { fountain() }
                         Dress.CROSS -> made(STEP) { cross() }
                         Dress.SHRINE -> made(STEP) { shrine() }
+                        Dress.SILO -> made(STEP) { silos() }
+                        Dress.BLAST_FURNACE -> made(STEP) { blastFurnace() }
                         else -> LandmarkShape(walls, q, PLAIN, emptyList())
                     }
                 }
@@ -130,6 +132,21 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
             box(-0.95, 0.95, y + 4.0, y + 4.7, -0.95, -0.62, red); box(-0.95, -0.62, y + 4.0, y + 5.5, -0.95, 0.35, red); box(0.62, 0.95, y + 4.0, y + 4.35, -0.95, 0.5, red); box(-0.95, -0.3, y + 4.0, y + 4.4, 0.62, 0.95, red)
         }
 
+        /** APP-299: a silo for each 3" of its length: a hopper on four legs, its drum and its cap. */
+        fun silos() {
+            for (m in if (len > 2) listOf(-1.5, 1.5) else listOf(0.0)) {
+                for (s in listOf(-1.0, 1.0)) for (e in listOf(-1.0, 1.0)) box(m + e * 0.9 - 0.1, m + e * 0.9 + 0.1, STEP, 2.3, s * 0.9 - 0.1, s * 0.9 + 0.1, Tone.OAK)
+                parts += Round(m, 0.0, 0.42, 0.95, 1.3, Tone.DARK); parts += Round(m, 0.0, 0.85, 1.3, 1.75, Tone.DARK); parts += Round(m, 0.0, 1.2, 1.75, 2.2, Tone.DARK)
+                parts += Round(m, 0.0, 1.34, 2.2, if (m > 0) 5.4 else 6.2, Tone.PALE)
+            }
+        }
+
+        /** APP-299: a blast furnace: the hearth, the stack that narrows upward, its throat, and the pipe that comes down from it. */
+        fun blastFurnace() {
+            drum(1.75, STEP, 1.5, Tone.DARK); drum(1.35, 1.5, 2.4, Tone.PALE); drum(1.55, 2.4, 3.2, Tone.PALE); drum(1.3, 3.2, 4.4, Tone.PALE); drum(1.05, 4.4, 5.6, Tone.PALE); drum(1.25, 5.6, 5.85, Tone.DARK); drum(0.6, 5.85, 6.9, Tone.DARK)
+            parts += Block(-0.2, 0.2, 0.4, 1.8, 6.5, 2.6, 6.95, 3.05, Tone.OAK); box(-0.24, 0.24, STEP, 2.9, 1.56, 1.96, Tone.OAK)
+        }
+
         fun fountain() {
             val y = BASIN
             for (s in listOf(-1.0, 1.0)) { box(-len, len, y, y + 0.32, s * (wid - 0.26), s * wid, Tone.PALE); box(s * (len - 0.26), s * len, y, y + 0.32, -wid, wid, Tone.PALE) }
@@ -145,8 +162,8 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
         fun shrine() {
             val a = len - 0.14; val c = wid - 0.14
             for (s in listOf(-1.0, 1.0)) for (e in listOf(-1.0, 1.0)) box(e * a - 0.09, e * a + 0.09, STEP, 2.2, s * c - 0.09, s * c + 0.09, Tone.OAK)
-            box(-a - 0.05, -a + 0.05, STEP, 2.2, -c, c, Tone.BOARD)
-            for (s in listOf(-1.0, 1.0)) { box(-a, a, STEP, 0.75, s * c - 0.05, s * c + 0.05, Tone.BOARD); box(-a, a, 1.95, 2.2, s * c - 0.07, s * c + 0.07, Tone.OAK) }
+            box(-a - 0.05, -a + 0.05, STEP, 2.2, -c + 0.09, c - 0.09, Tone.BOARD)
+            for (s in listOf(-1.0, 1.0)) { box(-a + 0.09, a - 0.09, STEP, 0.75, s * c - 0.05, s * c + 0.05, Tone.BOARD); box(-a + 0.09, a - 0.09, 1.95, 2.2, s * c - 0.07, s * c + 0.07, Tone.OAK) }
             box(-0.5, 0.5, STEP, 0.6, -0.5, 0.5, Tone.SEAT)
             for (s in listOf(-1.0, 1.0)) parts += Block(-len - 0.1, len + 0.1, 0.0, s * (wid + 0.12), 2.95, 2.02, 3.05, 2.12, Tone.TILE)         // the two slopes of its roof
             drum(0.3, 0.6, 1.35, Tone.SHELL); drum(0.2, 1.35, 1.65, Tone.SHELL_TOP)
@@ -155,28 +172,25 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
         fun statue(figure: TerrainPieces.StatueFigure) {
             val y = PLINTH; val stone = Tone.PALE; val dark = Tone.DARK
             /** A wing across the shoulders, its feathers rising from [c0] to [c1]. */
-            fun wing(c0: Double, c1: Double, low: Double, high0: Double, high1: Double) { parts += Block(-0.28, -0.2, c0, c1, y + low, y + low, y + high0, y + high1, Tone.WING) }
+            fun wing(c0: Double, c1: Double, low0: Double, low1: Double, high0: Double, high1: Double, back: Double = -0.28) { parts += Block(back, -0.2, c0, c1, y + low0, y + low1, y + high0, y + high1, Tone.WING) }
             when (figure) {
-                TerrainPieces.StatueFigure.SAINT -> {
-                    box(-0.42, 0.42, y, y + 0.9, -0.32, 0.32, dark)                       // the hem of the robe
-                    box(-0.32, 0.32, y + 0.9, y + 1.8, -0.24, 0.24, stone)                // the body
-                    box(-0.42, 0.42, y + 1.45, y + 1.75, -0.2, 0.2, stone)                // arms folded in prayer
-                    box(-0.17, 0.17, y + 1.8, y + 2.2, -0.17, 0.17, stone)                // the head
-                }
-                TerrainPieces.StatueFigure.ANGEL -> {
-                    box(-0.36, 0.36, y, y + 1.0, -0.28, 0.28, dark)
-                    box(-0.28, 0.28, y + 1.0, y + 1.8, -0.22, 0.22, stone)
-                    box(-0.15, 0.15, y + 1.8, y + 2.15, -0.15, 0.15, stone)
+                TerrainPieces.StatueFigure.SAINT, TerrainPieces.StatueFigure.ANGEL -> {
+                    val saint = figure == TerrainPieces.StatueFigure.SAINT; val k = if (saint) 1.0 else 0.88; val waist = if (saint) 0.95 else 1.0
+                    drum(0.385 * k, y, y + 0.25, dark); drum(0.335 * k, y + 0.24, y + 0.6, dark); drum(0.275 * k, y + 0.59, y + waist, dark)      // the robe; each reaches a little into the one under it, or a level line would pass between them
+                    drum(0.27 * k, y + waist - 0.01, y + 1.35, stone); drum(0.28 * k, y + 1.34, y + 1.62, stone); drum(0.18, y + 1.61, y + 1.78, stone); drum(0.14, y + 1.77, y + 2.13, stone)     // body, shoulders, head
+                    box(0.1, 0.36, y + 1.3, y + 1.5, -0.16, 0.16, stone); for (s in listOf(-1.0, 1.0)) box(0.06, 0.2, y + 1.22, y + 1.48, s * 0.22, s * 0.35 * k, stone)           // arms folded in prayer
+                    if (saint) { box(-0.2, -0.165, y + 1.74, y + 2.36, -0.14, 0.14, stone); box(-0.2, -0.165, y + 1.84, y + 2.26, -0.26, 0.26, stone); box(-0.2, -0.165, y + 1.93, y + 2.17, -0.31, 0.31, stone) }                              // the halo behind the head
                     // the wings behind the shoulders, rising outward; the right one snapped off short
-                    wing(-0.95, -0.575, 1.1, 2.6, 2.2); wing(-0.575, -0.2, 1.1, 2.2, 1.9); wing(0.2, 0.5, 1.2, 1.9, 1.75)
+                    else { wing(-0.9, -0.76, 1.95, 1.7, 2.5, 2.57, -0.23); wing(-0.76, -0.1, 1.5, 1.18, 2.57, 1.62); wing(0.1, 0.46, 1.2, 1.22, 1.62, 1.82, -0.26) }
                 }
                 TerrainPieces.StatueFigure.HORSEMAN -> {
-                    for (a in listOf(-0.75, 0.55)) for (c in listOf(-0.22, 0.12)) box(a, a + 0.18, y, y + 0.8, c, c + 0.1, dark)   // legs
-                    box(-0.85, 0.8, y + 0.8, y + 1.35, -0.25, 0.25, stone)                // the body
-                    box(0.7, 1.0, y + 1.2, y + 1.9, -0.13, 0.13, stone)                   // the neck
-                    box(0.85, 1.25, y + 1.75, y + 2.05, -0.12, 0.12, stone)               // the head
-                    box(-0.25, 0.15, y + 1.35, y + 2.1, -0.2, 0.2, dark)                  // the rider
-                    box(-0.15, 0.08, y + 2.1, y + 2.4, -0.12, 0.12, stone)                // his head
+                    for ((a, c) in listOf(-0.6 to -0.17, -0.68 to 0.17, 0.54 to 0.17)) box(a - 0.03, a + 0.06, y, y + 0.9, c - 0.045, c + 0.045, dark)      // three legs down, one raised
+                    box(0.6, 0.78, y + 0.72, y + 0.95, -0.22, -0.12, dark)
+                    box(-0.7, 0.62, y + 0.9, y + 1.28, -0.17, 0.17, stone)                 // the body
+                    box(0.64, 0.84, y + 1.25, y + 1.52, -0.11, 0.11, stone); box(0.78, 0.96, y + 1.52, y + 1.86, -0.09, 0.09, stone)      // the neck
+                    box(0.88, 1.2, y + 1.79, y + 1.98, -0.07, 0.07, stone)                // the head
+                    box(-0.17, 0.07, y + 1.28, y + 1.82, -0.13, 0.13, dark); box(-0.32, -0.25, y + 1.38, y + 1.84, -0.17, 0.17, dark)        // the rider and his cloak
+                    box(-0.13, 0.07, y + 1.9, y + 2.26, -0.1, 0.1, stone)                 // his head
                 }
             }
         }

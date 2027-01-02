@@ -35,11 +35,21 @@ object TerrainNames {
         Terrain.TRENCH -> "piece.trench"
     }
 
+    /** APP-299: an obstacle that looks like [l] in a piece drawn as [d]. */
+    private fun of(l: Look, d: Dress?): String = when (l) {
+        Look.TANK -> when (d) { Dress.LIGHT_TANK -> "piece.light-tank"; Dress.HEAVY_TANK -> "piece.heavy-tank"; Dress.TANK_HUNTER -> "piece.tank-hunter"; else -> of(l) }
+        Look.TRUCK -> if (d == Dress.LORRY) "piece.wrecked-lorry" else of(l)
+        Look.GUN -> when (d) { Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT -> "piece.wrecked-machine-gun"; Dress.MORTAR, Dress.MORTAR_PIT -> "piece.wrecked-mortar"; Dress.GREAT_GUN, Dress.GREAT_GUN_PIT -> "piece.wrecked-siege-gun"; else -> of(l) }
+        Look.BOILER -> when (d) { Dress.FURNACE -> "piece.furnace"; Dress.ENGINE -> "piece.steam-engine"; Dress.PIPES -> "piece.pipes"; else -> of(l) }
+        else -> of(l)
+    }
+
     /** A piece drawn as [d] whose cells do not say what it is; null when they do. */
     private fun of(d: Dress?): String? = when (d) {
         Dress.WAGON -> "piece.railway-wagon"; Dress.WATER_TOWER -> "piece.water-tower"; Dress.CHIMNEY -> "piece.chimney-stump"; Dress.COAL -> "piece.coal-heap"; Dress.CRANE -> "piece.quay-crane"
         Dress.BARGE -> "piece.barge"; Dress.FOUNTAIN -> "piece.fountain"; Dress.WINDMILL -> "piece.windmill-stump"; Dress.PILLBOX -> "piece.pillbox"; Dress.FELLED_TREE -> "piece.felled-tree"
         Dress.LANDSHIP -> "piece.landship"; Dress.SPOIL -> "piece.spoil-heap"; Dress.STRONGPOINT -> "piece.strongpoint"; Dress.CROSS -> "terrain.cross"; Dress.SHRINE -> "piece.shrine"
+        Dress.SILO -> "piece.silo"; Dress.BLAST_FURNACE -> "piece.blast-furnace"
         else -> null
     }
 
@@ -56,7 +66,7 @@ object TerrainNames {
             }
             else -> of(f?.dress) ?: of(t)
         }
-        if (board.obstacleAt(c) > 0) return if (f?.dress == Dress.GRAVES && board.lookAt(c) == Look.STONE_WALL) "terrain.graves" else board.lookAt(c).let { if (it == Look.NONE) of(f?.dress) else null } ?: of(board.lookAt(c))
+        if (board.obstacleAt(c) > 0) return if (f?.dress == Dress.GRAVES && board.lookAt(c) == Look.STONE_WALL) "terrain.graves" else board.lookAt(c).let { if (it == Look.NONE) of(f?.dress) else null } ?: of(board.lookAt(c), f?.dress)
         if (!side) return ground(board, c)
         return of(f?.dress) ?: when {
             c.up != 0 || board.deckOver(c) != null -> DECK

@@ -117,8 +117,7 @@ class SolidPart internal constructor(val kind: Kind, val at: Pos, val n: Int, x0
         /** Of a piece with a [Dress]: wagon, water tower, crane, barge, windmill. */ BUFFER, SPOUT, MAST, ARM, HOOK, HULL, SAIL, HUB,
         /** A pillbox: over its slits and doors, the edge of its roof and the lip of it, the cross on it. */ HEAD, ROOF, LIP, CROSS,
         /** A landship: its tracks, plates and torn plates. */ TRACK, STEEL, RUST,
-        /** A spoil heap: the earth at its foot and higher up, a pit prop. */ EARTH, BANK, PROP
-    }
+        /** A spoil heap: the earth at its foot and higher up, a pit prop. */ EARTH, BANK, PROP, TAIL }
     /** Whether a base of radius [r] at [t] touches it, seen from above. */
     internal fun touches(t: Pt, r: Double): Boolean {
         val x = Geometry.toInches(t.x); val z = Geometry.toInches(t.y)
@@ -313,6 +312,9 @@ class SolidParts private constructor(private val b: Board) {
             val xa = x(a0, c0); val xb = x(a1, c1); val za = z(a0, c0); val zb = z(a1, c1)
             making.box(kind, minOf(xa, xb), maxOf(xa, xb), y + y0, y + y1, minOf(za, zb), maxOf(za, zb))
         }
+        /** A piece of a side from [a0] to [a1] along and [c0] to [c1] across, its underside from [foot0] to [foot1] and its top from [top0] to [top1]. */
+        fun wedge(kind: SolidPart.Kind, a0: Double, a1: Double, c0: Double, c1: Double, foot0: Double, foot1: Double, top0: Double, top1: Double) { val c = (c0 + c1) / 2
+            making.beam(kind, x(a0, c), z(a0, c), x(a1, c), z(a1, c), kotlin.math.abs(c1 - c0), y + foot0, y + foot1, y + top0, y + top1) }
         /** A beam [deep] from top to bottom, not below the ground, its top through [tops] at equal steps. */
         fun beam(kind: SolidPart.Kind, a0: Double, c0: Double, a1: Double, c1: Double, thick: Double, tops: List<Double>, deep: Double) {
             val n = tops.size - 1
@@ -329,12 +331,12 @@ class SolidParts private constructor(private val b: Board) {
         val cells = f.cells.filter { it.up == 0 || dress == Dress.BARGE || dress == Dress.WAGON }.map { it.flat }.ifEmpty { return }
         val fr = Frame(f, cells, if (dress == Dress.WAGON) b.heightAt(f.cells.first()) - 3.0 else 0.0); val sides = listOf(-1.0, 1.0)
         with(fr) { when (dress) {
-            Dress.WAGON -> for (e in sides) for (c in listOf(-1.1, 1.1)) box(SolidPart.Kind.BUFFER, e * len, e * (len + 0.16), 0.75, 1.0, c - 0.14, c + 0.14)
+            Dress.WAGON -> for (e in sides) for (c in listOf(-1.1, 1.1)) { box(SolidPart.Kind.BUFFER, e * len, e * (len + 0.11), 0.82, 0.93, c - 0.06, c + 0.06); box(SolidPart.Kind.BUFFER, e * (len + 0.11), e * (len + 0.16), 0.79, 0.96, c - 0.09, c + 0.09) }
             Dress.WATER_TOWER -> { box(SolidPart.Kind.SPOUT, len, len + 0.7, 2.4, 2.62, -1.2, -0.95); box(SolidPart.Kind.SPOUT, len + 0.5, len + 0.7, 1.7, 2.4, -1.2, -0.95) }
             Dress.CRANE -> {
-                box(SolidPart.Kind.MAST, len - 0.75, len - 0.3, 5.0, 7.3, -0.22, 0.22)                         // on the deck's edge
-                beam(SolidPart.Kind.ARM, len - 1.7, 0.0, len + 3.0, 0.0, 0.26, listOf(6.5, 9.0), 0.26)          // over the quay
-                box(SolidPart.Kind.HOOK, len + 2.6, len + 2.94, 4.25, 4.6, -0.12, 0.12)
+                box(SolidPart.Kind.MAST, len - 0.695, len - 0.355, 5.1, 7.06, -0.17, 0.17); box(SolidPart.Kind.MAST, len - 0.665, len - 0.385, 7.06, 7.28, -0.14, 0.14); box(SolidPart.Kind.MAST, len - 0.785, len - 0.265, 5.0, 5.1, -0.26, 0.26)                         // on the deck's edge
+                beam(SolidPart.Kind.ARM, len - 1.67, 0.0, len + 2.97, 0.0, 0.22, listOf(6.496, 8.964), 0.22); box(SolidPart.Kind.ARM, len + 2.65, len + 2.89, 8.6, 8.84, -0.04, 0.04); box(SolidPart.Kind.ARM, len - 1.72, len - 1.2, 6.18, 6.62, -0.15, 0.15)          // over the quay
+                box(SolidPart.Kind.HOOK, len + 2.66, len + 2.88, 4.36, 4.62, -0.09, 0.09)
             }
             Dress.BARGE -> box(SolidPart.Kind.HULL, -len + 0.12, len - 0.12, -1.3, -0.26, -wid + 0.12, wid - 0.12)
             Dress.WINDMILL -> {
@@ -347,13 +349,14 @@ class SolidParts private constructor(private val b: Board) {
                 val out = 0.28
                 for (s in sides) {
                     fun side(kind: SolidPart.Kind, a0: Double, a1: Double, y0: Double, y1: Double, c0: Double, c1: Double) = box(kind, a0, a1, y0, y1, s * c0, s * c1)
-                    side(SolidPart.Kind.TRACK, -len + 0.9, len - 1.4, 0.0, 0.9, wid - 0.02, wid + out); side(SolidPart.Kind.STEEL, -len + 0.35, len - 0.6, 0.9, 1.9, wid - 0.02, wid + out)
-                    side(SolidPart.Kind.STEEL, -len, len + 0.25, 1.9, 4.2, wid - 0.02, wid + out); side(SolidPart.Kind.TRACK, -len + 0.5, len - 0.3, 4.2, 4.94, wid - 0.02, wid + out)
-                    side(SolidPart.Kind.TRACK, len - 0.02, len + 0.3, 2.0, 4.3, wid - 0.7, wid)                                  // the horns of its nose
-                    if (s < 0) { side(SolidPart.Kind.RUST, -0.9, 1.3, 1.5, 3.4, wid + out, wid + 0.72); side(SolidPart.Kind.STEEL, 1.3, 2.7, 2.3, 2.58, wid + 0.4, wid + 0.62) }     // the sponson and its gun
+                    // the long lozenge of its sides
+                    fun part(a0: Double, a1: Double, foot0: Double, foot1: Double, top0: Double, top1: Double) = wedge(SolidPart.Kind.STEEL, a0, a1, s * wid, s * (wid + out - 0.05), foot0, foot1, top0, top1)
+                    part(-len + 0.05, -len + 0.7, 1.5, 0.376, 4.1, 4.9); part(-len + 0.7, -len + 0.9, 0.376, 0.03, 4.9, 4.9); part(-len + 0.9, len - 1.4, 0.03, 0.03, 4.9, 4.9); part(len - 1.4, len - 0.6, 0.03, 0.965, 4.9, 4.9); part(len - 0.6, len + 0.2, 0.965, 1.9, 4.9, 3.7)
+                    side(SolidPart.Kind.TRACK, len, len + 0.3, 2.4, 3.9, wid - 0.7, wid - 0.03)                                  // the horns of its nose
+                    if (s < 0) { side(SolidPart.Kind.RUST, -0.9, 1.3, 1.5, 3.4, wid + out, wid + 0.45); side(SolidPart.Kind.RUST, -0.5, 1.0, 1.5, 3.4, wid + 0.45, wid + 0.72); side(SolidPart.Kind.STEEL, 1.33, 2.7, 2.38, 2.5, wid + 0.45, wid + 0.57) }     // the sponson and its gun
                 }
-                box(SolidPart.Kind.TRACK, -len - 0.14, -len + 0.02, 0.2, 4.9, -0.95, -0.05)                                     // the broken track, hanging from the tail and lying out behind it
-                beam(SolidPart.Kind.TRACK, -len - 1.3, -0.5, -len - 0.1, -0.5, 0.86, listOf(0.12, 0.2, 1.3), 0.16)
+                box(SolidPart.Kind.TAIL, -len - 0.14, -len + 0.02, 0.2, 4.9, -0.95, -0.05)                                     // the broken track, hanging from the tail and lying out behind it
+                beam(SolidPart.Kind.TAIL, -len - 1.3, -0.5, -len - 0.14, -0.5, 0.86, listOf(0.12, 0.2, 1.3), 0.16)
             }
             Dress.SPOIL -> {
                 for (s in sides) { box(SolidPart.Kind.EARTH, -len + 1.1, len + 0.3, 0.0, 0.8, s * (wid - 0.02), s * (wid + 0.3)); box(SolidPart.Kind.BANK, -len + 2.3, len + 0.14, 0.8, 2.2, s * (wid - 0.02), s * (wid + 0.14)) }

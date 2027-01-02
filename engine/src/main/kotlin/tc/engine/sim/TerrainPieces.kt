@@ -486,12 +486,11 @@ object TerrainPieces {
         return c.build(name, "Stacked crates, 3\" high: Cover, blocks sight")
     }
 
-    /** A wrecked cart or gun carriage, 3" high. */
-    fun wreck(name: String = "Wreck"): Piece {
+    /** A wrecked gun tractor under its flat awning, 3" high, stood on (MOVE-7). [whole]: all six cells (APP-299); the wreck of maps saved before has five. */
+    fun wreck(name: String = "Wreck", whole: Boolean = true): Piece {
         val c = Canvas(3, 2)
-        for (x in 0..2) c.blocker(x, 0, 3, Look.WRECK)
-        c.blocker(0, 1, 3, Look.WRECK); c.blocker(1, 1, 3, Look.WRECK)
-        return c.build(name, "Wreck, 3\" high: Cover, blocks sight")
+        for (x in 0..2) for (y in 0..1) if (whole || y == 0 || x < 2) c.blocker(x, y, 3, Look.WRECK)
+        return c.build(name, "Wrecked tractor, 3\" high: Cover, blocks sight")
     }
 
     /** A trench line, 2" wide, with a bend: sections 4"-12" long. Trench walls up to 3" are Open ground. */
@@ -914,11 +913,11 @@ object TerrainPieces {
         return c.build(name, "Fallen beams, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
     }
 
-    /** A wrecked cart on its side, 2" high, 2" x 1": Cover, does not block sight, not stood on. */
+    /** A cart that broke its back, 1" high, 2" x 1": Cover, does not block sight, not stood on. Its front end lies before it and is drawn only (APP-299). */
     fun wreckedCart(name: String = "Wrecked cart"): Piece {
         val c = Canvas(2, 1)
-        c.cover(0, 0, 2, Look.CART); c.cover(1, 0, 2, Look.CART)
-        return c.build(name, "Wrecked cart, 2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+        c.cover(0, 0, 1, Look.CART); c.cover(1, 0, 1, Look.CART)
+        return c.build(name, "Wrecked cart, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
     }
 
     /**
@@ -955,14 +954,18 @@ object TerrainPieces {
         return c.build(name, "Bastion: $top\" raised ground, sheer sides, a stair on one side and a ladder on another, a sandbag parapet", kind = FeatureKind.RAISED_GROUND)
     }
 
-    /** SCENARIOS-7: a gun deck: a 3" timber platform, a ramp (1", 2") up its west side, a 1" sandbag parapet with a 2" gap along the east edge, a wrecked gun on it. */
+    /**
+     * SCENARIOS-7: a gun deck: a 3" timber platform, a ramp (1", 2") up its west side. APP-299: its gun stands in the middle of the front (the east edge), firing through the gap of a 1" sandbag parapet
+     * that goes on round both front corners where there is room.
+     */
     fun gunDeck(w: Int = 6, d: Int = 4, name: String = "Gun deck"): Piece {
         require(w in 5..8 && d in 3..6) { "a gun deck is 5\"-8\" x 3\"-6\"" }
         val c = Canvas(w, d)
         for (y in 0 until d) { c.put(0, y, Terrain.OPEN, 1); c.put(1, y, Terrain.OPEN, 2); for (x in 2 until w) c.put(x, y, Terrain.OPEN, 3) }
-        for (y in 0 until d) if (y != d / 2 && y != d / 2 - 1) c.put(w - 1, y, Terrain.COVER, 3, 1, Look.SANDBAGS)
-        c.put(w - 3, 0, Terrain.COVER, 3, 2, Look.GUN)
-        return c.build(name, "Gun deck: a 3\" platform with a ramp, a sandbag parapet and a wrecked gun", kind = FeatureKind.RAISED_GROUND)
+        val gun = if (d == 5) 1..3 else (d - 1) / 2..d / 2          // one row on a 3" deck, else two or three: the 3" x 3" behind it stays clear for a 60mm base
+        for (y in 0 until d) if (y in gun) c.put(w - 1, y, Terrain.COVER, 3, 2, Look.GUN) else c.put(w - 1, y, Terrain.COVER, 3, 1, Look.SANDBAGS)
+        for (x in 5..w - 2) for (y in listOf(0, d - 1)) c.put(x, y, Terrain.COVER, 3, 1, Look.SANDBAGS)
+        return c.build(name, "Gun deck: a 3\" platform with a ramp, a gun behind a sandbag parapet", kind = FeatureKind.RAISED_GROUND, dress = Dress.GUN_DECK)
     }
 
     /**
@@ -1066,6 +1069,18 @@ object TerrainPieces {
         return c.build(name, "Wrecked tank, 3\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
     }
 
+    /** APP-299: a light tank, 3" x 2" and 2" high, a heavy one, 5" x 3" and 3" high, and a tank hunter, 4" x 3" and 2" high: as [wreckedTank]. */
+    fun lightTank(name: String = "Wrecked light tank"): Piece = hull(3, 2, 2, Look.TANK, Dress.LIGHT_TANK, name)
+    fun heavyTank(name: String = "Wrecked heavy tank"): Piece = hull(5, 3, 3, Look.TANK, Dress.HEAVY_TANK, name)
+    fun tankHunter(name: String = "Wrecked tank hunter"): Piece = hull(4, 3, 2, Look.TANK, Dress.TANK_HUNTER, name)
+    /** A lorry nose down, 5" x 2" and 2" high: as [wreckedTransport]. */
+    fun wreckedLorry(name: String = "Wrecked lorry"): Piece = hull(5, 2, 2, Look.TRUCK, Dress.LORRY, name)
+    private fun hull(w: Int, h: Int, high: Int, look: Look, dress: Dress, name: String): Piece {
+        val c = Canvas(w, h)
+        for (x in 0 until w) for (y in 0 until h) c.blocker(x, y, high, look)
+        return c.build(name, "$name, $high\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER, dress = dress)
+    }
+
     /** A burnt-out transport on its wheels, 5" x 2", 2" high: blocks the sight of models on the ground, Cover, climbed. */
     fun wreckedTransport(name: String = "Burnt-out transport"): Piece {
         val c = Canvas(5, 2)
@@ -1079,6 +1094,16 @@ object TerrainPieces {
         for (x in 0..2) for (y in 0..1) c.cover(x, y, if (x == 1) 2 else 1, Look.GUN)
         return c.build(name, "Wrecked field gun, 1\"-2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
     }
+
+    /** APP-299: a wrecked heavy machine gun, 2" x 1", and a wrecked trench mortar, 2" x 2", both 1" high: Cover, neither blocks sight. */
+    fun wreckedMachineGun(name: String = "Wrecked machine gun"): Piece = Canvas(2, 1).also { c -> for (x in 0..1) c.cover(x, 0, 1, Look.GUN) }
+        .build(name, "Wrecked machine gun, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER, dress = Dress.MACHINE_GUN)
+    fun wreckedMortar(name: String = "Wrecked mortar"): Piece = Canvas(2, 2).also { c -> for (x in 0..1) for (y in 0..1) c.cover(x, y, 1, Look.GUN) }
+        .build(name, "Wrecked mortar, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER, dress = Dress.MORTAR)
+    /** APP-299: a wrecked siege gun, 6" x 4", twice as large as [wreckedGun], its shield 3" high: blocks sight where it stands, Cover, climbed. */
+    fun wreckedGreatGun(name: String = "Wrecked siege gun"): Piece = Canvas(6, 4).also { greatGun(it, 0, 0) }
+        .build(name, "Wrecked siege gun, 1\"-3\" high: Cover, its shield blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER, dress = Dress.GREAT_GUN)
+    internal fun greatGun(c: Canvas, x0: Int, y0: Int) { for (x in 0..5) for (y in 0..3) if (x == 3) c.blocker(x0 + x, y0 + y, 3, Look.GUN) else c.cover(x0 + x, y0 + y, if (x < 2) 1 else 2, Look.GUN) }
 
     /** The pieces SCENARIOS-6 adds (its contact sheet and the generator's pools, P3). */
     val scenarios6: List<Piece> by lazy {
@@ -1145,6 +1170,15 @@ object TerrainPieces {
         return c.build(name, "Overturned wagon, 3\" high: Cover, blocks sight, climbed, a 2\" gap in its middle", kind = FeatureKind.SIGHT_BLOCKER)
     }
 
+    /** APP-299: two more of them: one that broke nearer its end, its stores thrown out, and one with its whole front torn off, 6" long, tools and oil in it. */
+    fun wagonOfStores(name: String = "Supply wagon on its side"): Piece {
+        val c = Canvas(8, 4)
+        c.rect(0, 0, 8, 4)
+        for (x in 0..7) if (x !in 2..3) for (y in 0..3) c.blocker(x, y, 3, Look.WAGON)
+        return c.build(name, "Overturned supply wagon, 3\" high: Cover, blocks sight, climbed, a 2\" gap in it", kind = FeatureKind.SIGHT_BLOCKER, dress = Dress.STORES)
+    }
+    fun wagonOfTools(name: String = "Workshop wagon on its side"): Piece = hull(6, 4, 3, Look.WAGON, Dress.TOOLS, name)
+
     /** A station platform, 3" high, a ramp (1", 2") at each end, edged with flagstones. */
     fun stationPlatform(len: Int = 10, name: String = "Station platform"): Piece {
         require(len in 8..12) { "a platform is 8\"-12\" long" }
@@ -1161,7 +1195,7 @@ object TerrainPieces {
 
     /** A dry fountain, its basin and bowl: a landmark, Impassable. */
     fun fountain(name: String = "Fountain"): Piece = solid(3, name, Dress.FOUNTAIN)
-    private fun solid(n: Int, name: String, dress: Dress): Piece = Canvas(n, n).also { it.rect(0, 0, n, n, Terrain.WALL) }.build(name, "Landmark: Impassable, hides what is behind its shape", kind = FeatureKind.LANDMARK, dress = dress)
+    private fun solid(n: Int, name: String, dress: Dress, w: Int = n): Piece = Canvas(w, n).also { it.rect(0, 0, w, n, Terrain.WALL) }.build(name, "Landmark: Impassable, hides what is behind its shape", kind = FeatureKind.LANDMARK, dress = dress)
 
     /** A boiler or another machine, 2" high: blocks the sight of models on the ground, Cover, climbed. */
     fun boiler(len: Int = 3, name: String = "Boiler"): Piece {
@@ -1170,6 +1204,42 @@ object TerrainPieces {
         for (x in 0 until len) for (y in 0..1) c.blocker(x, y, 2, Look.BOILER)
         return c.build(name, "Boiler, 2\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
     }
+
+    // APP-299: what else stands in a factory
+
+    /** A smelting furnace with its ladle, 3" x 2", and a steam engine with its flywheel, 4" x 2", both 2" high: as [boiler]. */
+    fun furnace(name: String = "Smelting furnace"): Piece = hull(3, 2, 2, Look.BOILER, Dress.FURNACE, name)
+    fun steamEngine(name: String = "Steam engine"): Piece = hull(4, 2, 2, Look.BOILER, Dress.ENGINE, name)
+    /** A run of pipes over the floor, [len]" x 1" and 1" high: Cover, does not block sight, crossed as Open. */
+    fun pipes(len: Int = 4, name: String = "Pipes"): Piece {
+        require(len in 4..6) { "a run of pipes is 4\"-6\" long" }
+        val c = Canvas(len, 1)
+        for (x in 0 until len) c.cover(x, 0, 1, Look.BOILER)
+        return c.build(name, "Pipes, 1\" high: Cover, does not block sight, crossed as Open", kind = FeatureKind.LINEAR_COVER, dress = Dress.PIPES)
+    }
+    /** A silo of riveted iron on its legs, 3" across, or [two] side by side; and a blast furnace, 4" across: landmarks, Impassable. */
+    fun silo(two: Boolean = false, name: String = if (two) "Twin silos" else "Silo"): Piece = solid(3, name, Dress.SILO, if (two) 6 else 3)
+    fun blastFurnace(name: String = "Blast furnace"): Piece = solid(4, name, Dress.BLAST_FURNACE)
+    /** A platform of a factory, [w]" x [d]", its boards 3" up on posts with room under them, a ladder at two corners; its rails are drawn only. */
+    fun factoryPlatform(w: Int = 6, d: Int = 4, name: String = "Factory platform"): Piece {
+        require(w in 4..8 && d in 3..4) { "a factory platform is 4\"-8\" x 3\"-4\"" }
+        val c = Canvas(w, d)
+        for (x in 0 until w) for (y in 0 until d) c.deck(x, y, 3, post = (x == 0 || x == w - 1 || w > 5 && x == w / 2) && (y == 0 || y == d - 1), ladder = x == 0 && y == 0 || x == w - 1 && y == d - 1)
+        return c.build(name, "Factory platform: a deck 3\" up on posts, room under it, two ladders", kind = FeatureKind.OTHER, dress = Dress.WALKWAY)
+    }
+    /** An elevated walkway with a corner, [w]" by [d]", 2" wide and 3" up, a ladder at each end. */
+    fun factoryWalkway(w: Int = 7, d: Int = 6, name: String = "Factory walkway"): Piece {
+        require(w in 5..10 && d in 5..8) { "a walkway with a corner is 5\"-10\" by 5\"-8\"" }
+        val c = Canvas(w, d)
+        for (x in 0 until w) for (y in 0 until d) if (y < 2 || x >= w - 2) {
+            val end = x == 0 || y == d - 1; val post = x == 0 || y == d - 1 || x == w - 1 && y == 0 || y < 2 && x == (w - 2) / 2 || x >= w - 2 && y == (d + 1) / 2
+            c.deck(x, y, 3, post = post, ladder = end && (x == 0 && y == 0 || y == d - 1 && x == w - 1))
+        }
+        return c.build(name, "Factory walkway: a 2\" wide deck 3\" up with a corner, room under it, a ladder at each end", kind = FeatureKind.OTHER, dress = Dress.WALKWAY)
+    }
+    /** The pieces APP-299 adds. */
+    val app299: List<Piece> by lazy { listOf(lightTank(), heavyTank(), tankHunter(), wreckedLorry(), wreckedMachineGun(), wreckedMortar(), wreckedGreatGun(), wagonOfStores(), wagonOfTools(), furnace(), steamEngine(), pipes(), silo(), silo(true), blastFurnace(), factoryPlatform(), factoryWalkway(),
+        BattlefieldPieces.machineGunPit(), BattlefieldPieces.mortarPit(), BattlefieldPieces.greatGunPit()) }
 
     /** A spread heap of coal: Difficult ground. */
     fun coalHeap(w: Int = 4, name: String = "Coal heap"): Piece {
@@ -1242,6 +1312,6 @@ object TerrainPieces {
             lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
             barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
             wallL(), brokenWallV(6), ledgeWallV(5), barricadeV(), fenceV(), columnRowV(),
-        ) + scenarios6 + scenarios7 + scenarios20 + BattlefieldPieces.all
+        ) + scenarios6 + scenarios7 + scenarios20 + BattlefieldPieces.all + app299
     }
 }

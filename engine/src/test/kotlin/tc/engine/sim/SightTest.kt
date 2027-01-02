@@ -404,6 +404,14 @@ class SightTest {
         return if (ns) Sight.blocker(this, x - reach, z + off, y, x + reach, z + off, y) < 0 else Sight.blocker(this, x + off, z - reach, y, x + off, z + reach, y) < 0
     }
 
+    /** APP-299 (Rulebook p.15): a burnt-out transport hides what its cab and boards hide, not what shows between the bare hoops over its bed. */
+    @Test fun `p15 a model is seen between the hoops of a transport, not through its cab`() {
+        val b = alone(TerrainPieces.wreckedTransport()); val cells = b.obstacleShapes.wholes.single().cells; val cx = cells.sumOf { it.x + 0.5 } / cells.size; val cz = cells.sumOf { it.y + 0.5 } / cells.size
+        fun across(a: Double, y: Double) = Sight.blocker(b, cx + a, cz - 6, y, cx + a, cz + 6, y) < 0
+        assertTrue(across(-1.0, 1.6), "between two hoops"); assertFalse(across(-1.0, 1.05), "through the boards of its sides"); assertFalse(across(0.9, 1.0), "through the doors of its cab")
+        assertFalse(Sight.blocker(b, cx - 6, cz - 0.4, 1.6, cx + 6, cz - 0.4, 1.6) < 0, "along it, through the back of its cab")
+    }
+
     @Test fun `p15 a lintel hides what is behind it, not what is seen under or over it`() {
         // a wall with a door in it, and nothing else
         val b = wallWithDoor()
@@ -471,5 +479,17 @@ class SightTest {
         assertTrue(g.sees(g.models[0], g.models[1])); assertFalse(g.partsHide(g.models[0], g.models[1]))
         val shut = game(b, Triple(0, "azeb-skirmisher", door.step(-2, -4)), Triple(1, "azeb-skirmisher", door.step(-2, 4)))
         assertFalse(shut.sees(shut.models[0], shut.models[1])); assertFalse(shut.partsHide(shut.models[0], shut.models[1]), "the wall hides it")
+    }
+
+    /** APP-299 (Rulebook p.15, "Line of Sight"): one sees between the bare hoops of a burnt-out transport, slantwise over its bed too, and not through its cab or its bonnet. */
+    @Test
+    fun `p15 a transport is seen through between its hoops and not through its cab`() {
+        val p = PieceCatalog.entry("wrecked-transport")!!.piece()!!
+        val b = Maps.board(MapLayout("p", "P", 15, 12, listOf(Placement(p, 5, 5, single = true)), zone = 0))
+        // along it from its middle and across it, at a height
+        fun seen(a0: Double, c0: Double, a1: Double, c1: Double, h: Double) = Sight.blocker(b, 7.5 + a0, 6 + c0, h, 7.5 + a1, 6 + c1, h) < 0
+        assertTrue(seen(-1.0, -4.0, -1.0, 4.0, 1.6), "straight across"); assertTrue(seen(-3.4, -1.8, -0.2, 1.4, 1.55), "slantwise, past two hoops")
+        assertTrue(!seen(-1.0, -4.0, -1.0, 4.0, 1.1), "its boards"); assertTrue(!seen(0.9, -4.0, 0.9, 4.0, 1.0), "its doors"); assertTrue(!seen(1.8, -4.0, 1.8, 4.0, 0.8), "its bonnet")
+        assertTrue(!seen(4.0, 0.4, -4.0, 0.4, 1.35), "the back wall of its cab")
     }
 }

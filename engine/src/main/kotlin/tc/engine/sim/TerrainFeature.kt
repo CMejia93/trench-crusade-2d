@@ -127,7 +127,12 @@ enum class FeatureKind {
     /** SCENARIOS-33: what a building of the six real places was: a stuccoed villa, a painted townhouse with a shop below, a railway's brick house. */
     VILLA, TOWNHOUSE, STATION,
     /** SCENARIOS-31: a row of graves: each cell of its low wall is a headstone. */
-    GRAVES }
+    GRAVES,
+    /** APP-299: the kinds of a wreck, a gun, a wagon and a machine ([WreckShapes]): tanks, a lorry; guns as wrecks and in their pits; a gun deck; what a wagon carried; what stands in a factory. */
+    LIGHT_TANK, HEAVY_TANK, TANK_HUNTER, LORRY, MACHINE_GUN, MACHINE_GUN_PIT, MORTAR, MORTAR_PIT, GREAT_GUN, GREAT_GUN_PIT, GUN_DECK, STORES, TOOLS, FURNACE, ENGINE, PIPES, SILO, BLAST_FURNACE, WALKWAY;
+
+    /** A gun that stands whole in its pit. */
+    val pit: Boolean get() = this == GUN_PIT || this == MACHINE_GUN_PIT || this == MORTAR_PIT || this == GREAT_GUN_PIT }
 
 /**
  * SCENARIOS-29 (Christian, 2026-12-26: "all tables have the same terrain texture"): the kind of place a table is: its ground, what its ruins were built of, what its trenches are

@@ -436,6 +436,13 @@ internal fun DrawScope.drawWhole(w: WholePiece, c: Float) {
             // drawn as if it ran to the right, then turned about its start: its boards run along it
             rotate(kotlin.math.atan2(dy, dx) * 180f / JMath.PI.toFloat(), from) { part(p.rgb, at.x, at.y, length, t, turned = false); drawRect(dark, at, Size(length, t), style = line) }
         }
+        // APP-299: its outline from above; a wheel is the rectangle it is from there, or round when it lies flat
+        is WholePiece.Prism, is WholePiece.Wheel -> {
+            val q = if (p is WholePiece.Wheel) p.hull else p as WholePiece.Prism
+            val way = Path().apply { q.above.forEachIndexed { i, k -> if (i == 0) moveTo(k.x.toFloat() * c, k.z.toFloat() * c) else lineTo(k.x.toFloat() * c, k.z.toFloat() * c) }; close() }
+            clipPath(way) { part(p.rgb, q.minX.toFloat() * c, q.minZ.toFloat() * c, (q.maxX - q.minX).toFloat() * c, (q.maxZ - q.minZ).toFloat() * c) }
+            drawPath(way, dark, style = line)
+        }
         is WholePiece.Drum -> {
             val at = Offset(p.x.toFloat() * c, p.z.toFloat() * c); val r = p.r.toFloat() * c
             clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(at, r)) }) { part(p.rgb, at.x - r, at.y - r, 2 * r, 2 * r) }

@@ -289,3 +289,8 @@ From: PR 338. On both phones.
 From: PR 353. On both phones.
 1. The Armoured Train (Derailed Train) in 3D: Options > Show timings > Time the 3D table. Expect: 45 frames a second or more.
 2. Make three random tables in the map builder. Say: do they look like different places?
+
+### APP-299 [PHONE]: the redrawn terrain
+From: 159ad546. On both phones.
+1. Scenario XII, The Tank Graveyard, in 3D, Options > Show timings on. Expect: it opens about as fast as before, and 45 frames a second or more while you drag the view.
+2. Turn the view round a transport and a tank. Expect: round wheels, nothing flickers, no panel goes through another.

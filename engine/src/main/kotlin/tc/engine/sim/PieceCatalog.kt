@@ -131,6 +131,7 @@ object PieceCatalog {
             PieceEntry("sandbag-ring", g, listOf(5, 7).flatMap { n -> listOf(2, 3).map { k -> size("$n-gaps$k") { TP.sandbagRing(n, k) } } }, middle),
             // SCENARIOS-29
             PieceEntry("field-gun-pit", g, listOf(5, 6).map { w -> size("${w}x5") { BP.fieldGunPit(w) } }, { Pos(it.w - 3, 3) }),
+            one("machine-gun-pit", g) { BP.machineGunPit() }, one("mortar-pit", g) { BP.mortarPit() }, one("siege-gun-pit", g) { BP.greatGunPit() },          // APP-299
             PieceEntry("tank-traps", g, listOf(3, 5, 7).map { n -> size("$n") { BP.tankTraps(n) } }, firstKey = "5"),
             PieceEntry("shattered-trunk", g, listOf(size("1x1") { BP.shatteredTrunk() }, size("2x2") { BP.shatteredTrunk(true) })),
             lengths("sandbag-bank", g, 3..8, setOf(3, 5, 8)) { TP.sandbagBank(it) },
@@ -202,6 +203,7 @@ object PieceCatalog {
             one("barge", g) { TP.barge() },
             PieceEntry("catwalk", g, (3..4).flatMap { top -> (1..2).flatMap { w -> (3..12).map { n -> size("${n}x${w}x$top", n in setOf(4, 6, 8)) { TP.catwalk(n, w, top) } } } }),
             PieceEntry("gantry", g, listOf(4, 6, 8, 10).map { n -> size("$n") { TP.gantry(n) } }),
+            areas("factory-platform", g, 4..8, 3..4, setOf(4 to 4, 6 to 4, 8 to 3)) { w, h -> TP.factoryPlatform(w, h) }, PieceEntry("factory-walkway", g, listOf(7 to 6, 10 to 8).map { (w, h) -> size("${w}x$h") { TP.factoryWalkway(w, h) } }),          // APP-299
         )
     }
 
@@ -228,9 +230,14 @@ object PieceCatalog {
             statue("statue-saint", StatueFigure.SAINT, setOf("2x2", "2x2-rubble")), statue("statue-angel", StatueFigure.ANGEL, setOf("2x2", "2x2-rubble")),
             statue("statue-horseman", StatueFigure.HORSEMAN, setOf("2x3", "2x3-rubble")),
             one("shrine", g) { TP.landmark() },
-            one("wrecked-tank", g) { TP.wreckedTank() }, one("wrecked-transport", g) { TP.wreckedTransport() }, one("wrecked-gun", g) { TP.wreckedGun() },
-            one("wrecked-cart", g) { TP.wreckedCart() }, one("wreck", g) { TP.wreck() },
-            one("wagon-on-side", g) { TP.wagonOnSide() }, PieceEntry("boiler", g, listOf(3, 4).map { n -> size("${n}x2") { TP.boiler(n) } }),
+            one("light-tank", g) { TP.lightTank() }, one("wrecked-tank", g) { TP.wreckedTank() }, one("heavy-tank", g) { TP.heavyTank() }, one("tank-hunter", g) { TP.tankHunter() },          // APP-299, as the others with no number
+            one("wrecked-transport", g) { TP.wreckedTransport() }, one("wrecked-lorry", g) { TP.wreckedLorry() },
+            one("wrecked-machine-gun", g) { TP.wreckedMachineGun() }, one("wrecked-mortar", g) { TP.wreckedMortar() }, one("wrecked-gun", g) { TP.wreckedGun() }, one("wrecked-siege-gun", g) { TP.wreckedGreatGun() },
+            one("wrecked-cart", g) { TP.wreckedCart() }, PieceEntry("wreck", g, listOf(size("1", false) { TP.wreck(whole = false) }, size("3x2") { TP.wreck() })),
+            one("wagon-on-side", g) { TP.wagonOnSide() }, one("wagon-of-stores", g) { TP.wagonOfStores() }, one("wagon-of-tools", g) { TP.wagonOfTools() },
+            one("furnace", g) { TP.furnace() }, one("steam-engine", g) { TP.steamEngine() }, PieceEntry("pipes", g, listOf(4, 6).map { n -> size("$n") { TP.pipes(n) } }),
+            PieceEntry("silo", g, listOf(size("3x3") { TP.silo() }, size("6x3") { TP.silo(true) })), one("blast-furnace", g) { TP.blastFurnace() },
+            PieceEntry("boiler", g, listOf(3, 4).map { n -> size("${n}x2") { TP.boiler(n) } }),
             one("chimney-stump", g) { TP.chimneyStump() }, one("fountain", g) { TP.fountain() },
         )
     }
