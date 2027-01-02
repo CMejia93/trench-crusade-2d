@@ -217,7 +217,7 @@ object MapEdit {
         fun on(p: Pos) = p.x in 0 until l.w && p.y in 0 until l.h
 
         init {
-            val decks = LinkedHashMap<Pos, Pair<Int, Int>>()          // a deck's top and its stand
+            val decks = LinkedHashMap<Pos, Pair<Int, Int>>()          // how high the underside of a deck is ([Deck.solid], as [Board] asks) and its stand
             val ids = HashMap<String, Int>()
             var bad: Pair<EditResult.Refused, Placement>? = null
             fun fail(why: EditRefusal, cells: Collection<Pos>, s: Maps.Stand) { if (bad == null) bad = EditResult.Refused(why, cells.toSet(), s.id) to s.of }
@@ -233,7 +233,7 @@ object MapEdit {
                 val (up, low) = s.cells.partition { it.first.up != 0 }
                 val twice = up.map { it.first }.filter { it in decks }
                 if (twice.isNotEmpty()) fail(EditRefusal.DECK_OVER_DECK, twice, s)
-                for ((p, c) in up) decks[p] = c.h to k
+                for ((p, c) in up) decks[p] = c.h - c.solid to k
                 val solid = if (s.piece.featureKind == FeatureKind.SMOKE) emptyList() else low
                 val taken = solid.map { it.first }.filter { owner[index(it)] >= 0 && owner[index(it)] != base }
                 if (taken.isNotEmpty()) fail(EditRefusal.OVERLAP, taken, s)

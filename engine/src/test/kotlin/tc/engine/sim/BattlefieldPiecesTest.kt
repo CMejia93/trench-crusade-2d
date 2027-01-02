@@ -28,7 +28,7 @@ class BattlefieldPiecesTest {
     private val big = data.models.values.first { it.baseMm == 60 && "FLY" !in it.keywords }.id
     private val man = data.models.values.first { it.baseMm == 32 && "FLY" !in it.keywords }.id
 
-    private val tops = listOf(BattlefieldPieces.landship(), BattlefieldPieces.spoilHeap(), BattlefieldPieces.strongpoint())
+    private val tops = listOf(BattlefieldPieces.tallLandship(), BattlefieldPieces.spoilHeap(), BattlefieldPieces.strongpoint())
 
     /** Rulebook p.29 (a second level at 5" or more) and p.15 (Model Placement): the biggest bases stand on top of each, whichever way it is turned. */
     @Test fun aSixtyMillimetreBaseStandsOnEveryRoofAndTop() {
@@ -41,6 +41,13 @@ class BattlefieldPiecesTest {
             val b = alone(BattlefieldPieces.pillbox(w).turned(t)); val map = b.clearanceFor(60)
             assertTrue(b.decks.values.all { it.h == 3 }); assertTrue(b.decks.keys.any { map.stopsIn(it) }, "pillbox $w turned $t")
         }
+    }
+
+    /** APP-299: a landship no higher than a tank: 2" hides a man on the ground (p.19), nobody stands on it, and its guns' sponsons are 1" of it on each side. */
+    @Test fun aLandshipIsAsLowAsATank() {
+        val p = BattlefieldPieces.landship(); val b = alone(p)
+        assertEquals(8 to 6, p.w to p.h); assertTrue(p.cells.values.all { it.t == Terrain.BLOCKER && it.ob == 2 && it.h == 0 && !it.look.standable }); assertEquals(40, p.cells.size); assertTrue(b.ladders.isEmpty())
+        assertFalse(b.hasLos(Pos(at + 4, 2), Pos(at + 4, at + 8))); assertTrue(b.targetInCover(Pos(at + 4, 2), Pos(at + 4, at + 6), 25))
     }
 
     /** Rulebook p.19: ladders, rungs and rugged faces are climbed as Open terrain; a slope of 1" steps is walked. Nobody rolls to get up. */
@@ -152,7 +159,7 @@ class BattlefieldPiecesTest {
 
     /** What a piece is drawn as goes with it: turned, saved in a file, on the board; and the two surfaces are the ones the pieces and paving ask for. */
     @Test fun thePiecesKeepWhatTheyAreDrawnAs() {
-        val drawn = setOf(Dress.PILLBOX, Dress.FELLED_TREE, Dress.LANDSHIP, Dress.SPOIL, Dress.STRONGPOINT, Dress.GUN_PIT)
+        val drawn = setOf(Dress.PILLBOX, Dress.FELLED_TREE, Dress.LANDSHIP_WRECK, Dress.SPOIL, Dress.STRONGPOINT, Dress.GUN_PIT)
         for (p in BattlefieldPieces.all) for (t in 0..3) {
             val l = layout(p.turned(t)); val back = MapIo.fromJson(MapIo.toJson(l)).placements.single().piece
             assertEquals(p.dress to p.floor, back.dress to back.floor, p.name); assertEquals(p.turned(t).cells, back.cells)

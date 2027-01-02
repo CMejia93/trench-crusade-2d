@@ -67,7 +67,7 @@ enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
  * ground a model stands in (decided 2026-12-12, MOVE-3); flat-topped crate stacks and wrecks are stood on too (decided 2026-12-15, MOVE-7).
  * PLANKS (a barricade) and FENCE are line pieces, crossed; LEDGE is the flat broad end of a ruined wall, stood on (SCENARIOS-3). NONE is a bare obstacle with no look (test tables): standable, as before.
  * MASONRY is the wall of a ruined building, a corner ruin or a masonry wall piece (SCENARIOS-6): brick or stone, up to [MAX_BLOCKER_HEIGHT], climbed over as a sheer
- * surface (Rulebook p.30) and never stood on. BUNKS (a barracks' bunks), BEAMS (fallen timbers), CART (a wrecked cart), AMMO (ammunition boxes), SHELLS (spent shell cases), TANK, TRUCK and GUN
+ * surface (Rulebook p.30) and never stood on. BUNKS (a barracks' bunks), BEAMS (fallen timbers), CART (a wrecked cart), AMMO (ammunition boxes), SHELLS (shells that never went off), TANK, TRUCK and GUN
  * (a wrecked tank, transport and field gun, SCENARIOS-6), WAGON (one on its side) and BOILER (SCENARIOS-20), TRUNK (a shattered tree) and TANK_TRAP (SCENARIOS-29) are crossed or climbed, never stood on.
  */
 enum class Look(val standable: Boolean) {

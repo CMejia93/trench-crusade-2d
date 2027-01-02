@@ -125,7 +125,7 @@ class PieceShapeTest {
     @Test fun aVehicleCostsNoMoreThanItMay() {
         val said = ArrayList<String>()
         for (id in listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "wagon-on-side", "boiler", "wreck", "light-tank", "heavy-tank", "tank-hunter", "wrecked-lorry", "wrecked-machine-gun", "wrecked-mortar", "wrecked-siege-gun",
-            "wagon-of-stores", "wagon-of-tools", "furnace", "steam-engine", "pipes", "silo", "blast-furnace")) {
+            "wagon-of-stores", "wagon-of-tools", "furnace", "steam-engine", "pipes", "silo", "blast-furnace", "landship", "crate-pile", "spent-shells", "supply-dump")) {
             val p = PieceCatalog.entry(id)!!.piece()!!; val bare = Board(p.w + 2, p.h + 2, List((p.w + 2) * (p.h + 2)) { tc.engine.sim.Terrain.OPEN })
             val n = TableMeshes.build(alone(p)!!).triangleCount - TableMeshes.build(bare).triangleCount
             assertTrue(n <= 3000, "$id: $n triangles"); said += "$id $n"

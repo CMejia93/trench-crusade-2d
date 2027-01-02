@@ -229,11 +229,11 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             }
         }
         Look.SHELLS -> {
-            // SCENARIOS-6: spent brass shell cases, two standing (seen end on) and one lying
+            // SCENARIOS-6: rusted shells that never went off, two standing (seen end on) and one lying
             for ((ox, oy, r) in listOf(Triple(0.3f, 0.35f, 0.13f), Triple(0.55f, 0.28f, 0.1f))) {
-                drawCircle(Color(0xFFB08A44), s * r, Offset(x + s * ox, y + s * oy)); drawCircle(dark, s * r * 0.45f, Offset(x + s * ox, y + s * oy))
+                drawCircle(Color(0xFF8A5E3C), s * r, Offset(x + s * ox, y + s * oy)); drawCircle(dark, s * r * 0.45f, Offset(x + s * ox, y + s * oy))
             }
-            drawRoundRect(Color(0xFF9A7A3A), Offset(x + s * 0.3f, y + s * 0.62f), Size(s * 0.5f, s * 0.18f), androidx.compose.ui.geometry.CornerRadius(s * 0.09f))
+            drawRoundRect(Color(0xFF6E4A32), Offset(x + s * 0.3f, y + s * 0.62f), Size(s * 0.5f, s * 0.18f), androidx.compose.ui.geometry.CornerRadius(s * 0.09f))
         }
         Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> {
             // SCENARIOS-6: scorched armour plate, riveted, with a burnt hole

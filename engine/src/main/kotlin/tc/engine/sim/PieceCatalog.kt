@@ -111,6 +111,9 @@ object PieceCatalog {
         /** A line in lengths, whole or with a gap at its second or third cell (keys "5", "5-gap1"). */
         fun gapped(id: String, all: IntRange, shown: Set<Int>, gaps: IntRange, make: (Int, Set<Int>) -> Piece) =
             PieceEntry(id, g, all.flatMap { n -> listOf(size("$n", n in shown) { make(n, emptySet()) }) + gaps.filter { it < n - 1 }.map { k -> size("$n-gap$k", false) { make(n, setOf(k)) } } })
+        fun column(id: String, d: Dress) = PieceEntry(id, g, listOf(size("1") { TP.pillar(d) }, size("3") { TP.columnRowV(3, d) }))
+        /** APP-299: ammunition boxes of one kind, two stacks of them, shut or open. */
+        fun boxes(id: String, shut: Dress, open: Dress) = PieceEntry(id, g, listOf(size("2") { TP.ammoBoxes(2, shut) }, size("2-open") { TP.ammoBoxes(2, open) }))
         return listOf(
             PieceEntry("masonry-wall", g, (4..8).flatMap { n -> listOf(4, 3).map { h -> size("${n}x$h", h == 4 && n % 2 == 0) { TP.masonryWall(n, h) } } }),
             lengths("buttressed-wall", g, 4..8, setOf(4, 7)) { TP.buttressedWall(it) },
@@ -137,12 +140,20 @@ object PieceCatalog {
             lengths("sandbag-bank", g, 3..8, setOf(3, 5, 8)) { TP.sandbagBank(it) },
             lengths("barricade", g, 2..4, setOf(2, 3, 4)) { TP.barricadeV(it) },
             lengths("crates", g, 2..3, setOf(2, 3)) { TP.crates(it) },
+            // APP-299: one of each kind, and two groups besides the row
+            one("crate", g) { TP.crate() }, one("crate-slatted", g) { TP.crate(Dress.CRATE_SLATTED) }, one("crate-chest", g) { TP.crate(Dress.CRATE_CHEST) }, one("crate-open", g) { TP.crate(Dress.CRATE_OPEN) }, one("crate-banded", g) { TP.crate(Dress.CRATE_BANDED) },
+            one("crate-corner", g) { TP.crateCorner() }, one("crate-pile", g) { TP.cratePile() },
             one("crate-stack", g) { TP.crateStack() }, PieceEntry("barrels", g, listOf(size("1", false) { TP.barrels(high = 2) }, size("3x1in") { TP.barrels() })),
             lengths("ammo-boxes", g, 2..3, setOf(2, 3)) { TP.ammoBoxes(it) },
-            one("supply-dump", g) { TP.supplyDump() }, one("spent-shells", g) { TP.spentShells() },
+            boxes("cartridge-boxes", Dress.ROUNDS, Dress.ROUNDS_OPEN), boxes("grenade-boxes", Dress.GRENADES, Dress.GRENADES_OPEN), boxes("shell-boxes", Dress.SHELL_BOXES, Dress.SHELL_BOXES_OPEN),
+            one("supply-dump", g) { TP.supplyDump() },
+            // size "1": scattered, as on maps saved before; "-heap" and "-row" since APP-299
+            PieceEntry("spent-shells", g, listOf(size("1") { TP.defectiveShells() }, size("2x2") { TP.shellHeap() }, size("3x1") { TP.shellRow() })),
             one("rocks", g) { TP.rocks() }, one("debris", g) { TP.debris() },
             one("rubble-heap", g) { TP.rubbleHeap(0) }, one("rubble-spill", g) { TP.rubbleHeap(1, "Rubble spill") }, one("rubble-corner", g) { TP.rubbleHeap(2, "Rubble corner") },
             one("fallen-beams", g) { TP.fallenBeams() },
+            // APP-299: a column of each kind, and a row of three
+            column("column-plain", Dress.COLUMN_PLAIN), column("column-fluted", Dress.COLUMN_FLUTED), column("column-square", Dress.COLUMN_SQUARE), column("column-clustered", Dress.COLUMN_CLUSTERED), column("column-drums", Dress.COLUMN_DRUMS),
             one("pillar", g) { TP.pillar() }, lengths("columns", g, 2..4, setOf(2, 3, 4)) { TP.columnRowV(it) },
         )
     }
@@ -167,7 +178,7 @@ object PieceCatalog {
             one("windmill-stump", g) { TP.windmillStump() },
             PieceEntry("armoured-train", g, listOf(size("bank", false) { TP.embankment() }, size("bridge", false) { TP.trainBridge() }, size("wagon", false) { TP.bridgeWagon() })),   // SCENARIOS-25
             // SCENARIOS-29
-            one("landship", g, { Pos(4, 2) }) { BP.landship() }, one("spoil-heap", g) { BP.spoilHeap() }, one("strongpoint", g, { Pos(2, 2) }) { BP.strongpoint() },
+            PieceEntry("landship", g, listOf(size("1", false) { BP.tallLandship() }, size("8x6") { BP.landship() })), one("spoil-heap", g) { BP.spoilHeap() }, one("strongpoint", g, { Pos(2, 2) }) { BP.strongpoint() },
             PieceEntry("ziggurat", g, listOf(size("12x10") { TP.ziggurat12x10() }, size("13x11") { TP.ziggurat() })),
         )
     }

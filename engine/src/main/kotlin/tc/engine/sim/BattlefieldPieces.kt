@@ -104,8 +104,16 @@ object BattlefieldPieces {
         return c.build(name, "Great crater: its floor 3\" below the table, sides that are walked, a broken 1\" lip that gives Cover", kind = FeatureKind.CRATER_FIELD, dress = Dress.CRATER)
     }
 
-    /** A wrecked landship, 8" x 4", its roof 5" up: sheer sides, a ladder on one of them and a broken track hanging at its tail to climb by (p.19). It faces east as made. */
+    /** APP-299 (Christian): a wrecked landship as the first ones were, 2" high, 8" x 4" and 1" more on each side where its guns stand out: blocks sight, Cover, climbed over as [TerrainPieces.wreckedTank]. It faces east as made. */
     fun landship(name: String = "Wrecked landship"): Piece {
+        val c = Canvas(8, 6)
+        for (x in 0..7) for (y in 1..4) c.blocker(x, y, 2, Look.TANK)
+        for (x in 2..5) for (y in listOf(0, 5)) c.blocker(x, y, 2, Look.TANK)
+        return c.build(name, "Wrecked landship, 2\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER, dress = Dress.LANDSHIP_WRECK)
+    }
+
+    /** The landship of maps saved before that, 8" x 4", its roof 5" up: sheer sides, a ladder on one of them and a broken track hanging at its tail to climb by (p.19). It faces east as made. */
+    fun tallLandship(name: String = "Wrecked landship"): Piece {
         val c = Canvas(8, 4)
         c.rect(0, 0, 8, 4, Terrain.OPEN, 5)
         c.ladder(3, 3); c.ladder(0, 1)

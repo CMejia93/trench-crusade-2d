@@ -140,12 +140,12 @@ class PlacesTest {
             val b = Maps.board(l)
             val tops = platforms(b)
             val heights = tops.map { b.groundAt(it.first()) }.toSet()
-            // the Mine Crater has no floor so wide: its spoil heap is a ridge 2" x 4" at 5", its dugout roof has a parapet, so their tops are looked at one by one
-            assertTrue((5 in heights || l.id == "mine-crater") && MapValidator.raisedLevels(b).containsAll(listOf(3, 5)), "${l.id}: platforms at $heights, levels ${MapValidator.raisedLevels(b)}")
+            // the Mine Crater and (since APP-299) the Tank Graveyard have no floor so wide: the spoil heap is a ridge 2" x 4" at 5", its dugout roof has a parapet, so their tops are looked at one by one
+            assertTrue((5 in heights || l.id in setOf("mine-crater", "tank-graveyard")) && MapValidator.raisedLevels(b).containsAll(listOf(3, 5)), "${l.id}: platforms at $heights, levels ${MapValidator.raisedLevels(b)}")
             val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(b.fieldLeft + 1, b.height / 2))
             val reach = GameState(data, b, listOf(probe), 4, TestShared.cache).probeReach(probe, 999, true) { b.passable(it) }
             for (t in tops) assertTrue(t.any { it in reach }, "${l.id}: the platform at ${t.first()}")
-            if (l.id == "mine-crater") for ((id, h) in listOf("heap" to 5, "dugout" to 3)) {
+            for ((id, h) in when (l.id) { "mine-crater" -> listOf("heap" to 5, "dugout" to 3); "tank-graveyard" -> listOf("heap" to 5); else -> emptyList() }) {
                 val top = b.features.single { it.id == id }.cells.filter { b.groundAt(it) == h && b.obstacleAt(it) == 0 }
                 assertTrue(top.size >= 8 && top.all { it in reach }, "$id: ${top.count { it in reach }} of ${top.size} reached")
             }

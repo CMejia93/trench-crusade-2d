@@ -9,7 +9,7 @@ burnt-convoy
   maj-5 Equestrian statue 2x2 at 26,23
   maj-6 Burnt-out transport 5x2 at 19,34
   cov-7 Crate stack 2x2 at 22,24
-  cov-8 Spent shells 3x2 at 25,34
+  cov-8 Defective shells 3x2 at 25,34
   cov-9 Crates 2x1 at 11,13
   cov-10 Sandbags 1x3 at 17,6
   cov-11 Crate stack 2x2 at 17,3
@@ -122,7 +122,7 @@ legacy-3
   cov-8 Crate stack 2x2 at 33,11
   cov-9 Wall with a ledge 1x4 at 15,16
   cov-10 Crate stack 2x2 at 15,2
-  cov-11 Spent shells 3x2 at 13,32
+  cov-11 Defective shells 3x2 at 13,32
   cov-12 Barrels 2x2 at 3,12
   cov-13 Wrecked cart 2x1 at 3,20
   cov-14 Crates 2x1 at 7,27

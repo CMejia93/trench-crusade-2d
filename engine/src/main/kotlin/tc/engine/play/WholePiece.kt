@@ -148,7 +148,7 @@ class WholePiece private constructor(
             // red boards, the dark frame, rust, the dark inside, the roof, bare boards, the faces of its wheels
             Look.WAGON -> listOf(0x6E3828, 0x2A2522, 0x54402F, 0x17120F, 0x5E5044, 0x7A4A34, 0x3E3630, 0xA07A38, 0x4A5236, 0x86683E, 0x8A7A5A, 0x66645A)
             Look.BOILER -> if (dress == Dress.FURNACE || dress == Dress.ENGINE || dress == Dress.PIPES) wreck(0x4E4A40, 0x46523E) else listOf(0x4A4A3A, 0x5C402C, 0x3A3630, 0x17120F, 0x4E4438, 0x3A2E26)
-            Look.TANK -> wreck(if (dress == Dress.LIGHT_TANK) 0x5A5840 else if (dress == Dress.HEAVY_TANK) 0x45484A else 0x4E5040, if (dress == Dress.TANK_HUNTER) 0x565A3C else 0x4A5236)
+            Look.TANK -> wreck(if (dress == Dress.LANDSHIP_WRECK) 0x54543F else if (dress == Dress.LIGHT_TANK) 0x5A5840 else if (dress == Dress.HEAVY_TANK) 0x45484A else 0x4E5040, if (dress == Dress.TANK_HUNTER) 0x565A3C else 0x4A5236)
             // the scorched cab, rust, tyres, black, boards, the wheels' faces, iron
             Look.TRUCK -> if (dress == Dress.LORRY) wreck(0x4E5040, 0x4E5638) else listOf(0x46382E, 0x6A4430, 0x1E1C1A, 0x1C1815, 0x5E4A34, 0x54463A, 0x4A443A)
             Look.BEAMS -> listOf(0x3A2A1E, 0x4A3424, 0x5A402A)
@@ -158,8 +158,8 @@ class WholePiece private constructor(
             else -> if (dress != null && dress != Dress.GUN_PIT && dress in GUNS) wreck(0x55524A, 0x565A3C) else if (dress == Dress.GUN_PIT) listOf(0x4E4E3E, 0x5A4028, 0x3A2E24, 0x34302A, 0x5E5A4C, 0x6A4E34) else listOf(0x4E4A40, 0x5A4028, 0x6A5A40, 0x2E2620, 0x5E4630)
         }
 
-        /** APP-299: the tones of [tc.engine.sim.WreckShapes]: [steel], rust, rubber and tracks, black, pale metal, wood, brass, canvas, the piece's own [paint], embers, brick. */
-        private fun wreck(steel: Int, paint: Int) = listOf(steel, 0x6A4430, 0x2A2723, 0x1A1715, 0x6E6A5C, 0x6E5236, 0xA07A38, 0x857654, paint, 0xE0702A, 0x7A4634)
+        /** APP-299: the tones of [tc.engine.sim.WreckShapes]: [steel], rust, rubber and tracks, black, pale metal, wood, brass, canvas, the piece's own [paint], embers, brick, worn track. */
+        private fun wreck(steel: Int, paint: Int) = listOf(steel, 0x6A4430, 0x2A2723, 0x1A1715, 0x6E6A5C, 0x6E5236, 0xA07A38, 0x857654, paint, 0xE0702A, 0x7A4634, 0x3E3A34)
         private val GUNS = setOf(Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT, Dress.GUN_DECK, Dress.STONEWORK)
 
         // the last table worked out: the views ask again for the same board each time they are drawn
@@ -419,7 +419,8 @@ class WholePiece private constructor(
                         box(ea - 0.04, ea + 0.04, 0.0, 0.8, ec - 0.04, ec + 0.04, 0x54493A)
                     }
                 } }
-                Dress.LIGHT_TANK, Dress.HEAVY_TANK, Dress.TANK_HUNTER, Dress.LORRY, Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT,
+                Dress.ROUNDS, Dress.ROUNDS_OPEN, Dress.GRENADES, Dress.GRENADES_OPEN, Dress.SHELL_BOXES, Dress.SHELL_BOXES_OPEN, Dress.CRATE, Dress.CRATE_SLATTED, Dress.CRATE_CHEST, Dress.CRATE_OPEN, Dress.CRATE_BANDED,
+                Dress.COLUMN_PLAIN, Dress.COLUMN_FLUTED, Dress.COLUMN_SQUARE, Dress.COLUMN_CLUSTERED, Dress.COLUMN_DRUMS, Dress.LANDSHIP_WRECK, Dress.LIGHT_TANK, Dress.HEAVY_TANK, Dress.TANK_HUNTER, Dress.LORRY, Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT,
                 Dress.GUN_DECK, Dress.STORES, Dress.TOOLS, Dress.FURNACE, Dress.ENGINE, Dress.PIPES -> {}          // all of it is in [tc.engine.sim.ObstacleShapes]
                 Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, Dress.VILLA, Dress.TOWNHOUSE, Dress.STATION, Dress.GRAVES, null -> {}
             }
