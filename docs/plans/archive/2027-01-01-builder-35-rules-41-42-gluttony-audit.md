@@ -79,7 +79,12 @@ Commit: `RULES: RULES-42 Overindulgence spends none or all, a Bloodbath Roll inc
 ## Outcome (2027-01-01): BUILDER-35 and RULES-41
 - **Intent:** up to 3 Sin Eaters at their Gluttony price, and five rules that played wrong.
 - **Applied:** as the steps say. The AI's recruit order also reads the variant's price, so a Sin Eater is not sorted as free. The six Gluttony templates keep their lists and now play with the five fixes (BUILDER-19).
-- **Left out:** nothing. RULES-42 is still open.
+- **Left out:** nothing.
+
+## Outcome (2027-01-01): RULES-42
+- **Intent:** a Gluttony side may keep an enemy's Blood Markers, and may pay for a Bloodbath Roll with them.
+- **Applied:** as the steps say. `injurySpends` (`GameAttacks.kt`) lists the allowed ways of every warband, and the resolver, the prompt and the AI all read it. An answer that would spend some of the markers spends them all. With Overindulgence the injury sheet has one tap for each answer and no "Injury" button. The preview's "if the opponent spends" lines show only all. With the option to be asked on Success Rolls off, the side now spends none there.
+- **Left out:** nothing. Phone test: none.
 
 ## Execution log
 **BUILDER-35**
@@ -95,3 +100,6 @@ Commit: `RULES: RULES-42 Overindulgence spends none or all, a Bloodbath Roll inc
 **RULES-42**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T20:10:00-05:00 | 2027-01-01T20:42:23-05:00 | 32m | 9d89ee84 | done; stale check: small drift |
+
+Started 2027-01-01T20:10:00-05:00 · Resolved 2027-01-01T20:42:23-05:00 · Elapsed 32m · Active 32m

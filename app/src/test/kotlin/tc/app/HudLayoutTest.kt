@@ -536,6 +536,19 @@ class HudLayoutTest {
         Unit
     }
 
+    /** RULES-42, Overindulgence (Court p.33): the sheet offers none, all as dice, or a Bloodbath with the rest, each with one tap. */
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun noneOrAllOnAnInjuryRoll() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
+        val s = startActing()
+        val mine = s.state.models.first { it.side == 0 }; val foe = s.state.models.first { it.side == 1 }
+        val end = tc.engine.sim.ActivationEnd(foe.id, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
+        s.endListener!!.invoke(tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0), tc.engine.play.Prompt.SpendOnInjury(mine, foe, false, 7, 6, allOrNone = true), s.view)
+        rule.waitUntil(30_000) { "hud-prompt" in boxes() }
+        rule.waitForIdle()
+        for (answer in listOf("Don't spend", "+7 dice", "Bloodbath (cost 6) · +1 dice")) rule.onNodeWithText(answer).assertExists()
+        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.game.injury.do"), ignoreCase = true).assertDoesNotExist()
+        Unit
+    }
+
     /** Starts a match and goes on to your first Activation's choices, with the action bar on screen. */
     private fun startActing(): InteractiveSession {
         start(false)

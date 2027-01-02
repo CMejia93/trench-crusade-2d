@@ -560,10 +560,10 @@ fun attackKeywords(w: WeaponDef, r: tc.engine.rules.ResolvedAttack): List<String
 /** The to-hit dice as they stand when the defending side decides on Blood Markers: the resolved attack, plus -3 for a devoured attacker (as the resolver adds it). */
 fun GameState.hitNetBeforeBlood(a: ModelState, r: tc.engine.rules.ResolvedAttack): Int = r.spec.hitNet + if (a.inside) DEVOURED_DICE else 0
 
-/** The chances of the attack with 0..[max] of the attacker's Blood Markers spent, from the resolver's spec and the shared odds cache. */
-fun GameState.bloodSpendRows(a: ModelState, r: tc.engine.rules.ResolvedAttack, max: Int): List<BloodSpendRow> {
+/** The chances of the attack with 0..[max] of the attacker's Blood Markers spent by [side] (none or [max] with Overindulgence), from the resolver's spec and the shared odds cache. */
+fun GameState.bloodSpendRows(a: ModelState, r: tc.engine.rules.ResolvedAttack, max: Int, side: Int): List<BloodSpendRow> {
     val base = hitNetBeforeBlood(a, r)
-    return (0..max).map { j ->
+    return (if (spendsAllOrNone(side)) listOf(0, max).distinct() else (0..max).toList()).map { j ->
         val spec = r.spec.copy(hitNet = base - j)
         val o = cache.odds(spec)
         val crit = if (spec.autoHit) 0.0 else SuccessRoll.probabilities(spec.hitNet, spec.critAt).getValue(tc.engine.dice.RollResult.CRITICAL).toDouble()
@@ -575,13 +575,13 @@ fun GameState.bloodSpendRows(a: ModelState, r: tc.engine.rules.ResolvedAttack, m
 fun bloodSection(rows: List<BloodSpendRow>, holder: String, who: String, note: String? = null): tc.engine.rules.ExplainSection {
     fun pct(d: Double) = tc.engine.rules.Explain.pct(d)
     val lines = ArrayList<tc.engine.rules.ExplainLine>()
-    lines += tc.engine.rules.ExplainLine(Tr.n("preview.holds_blood_marker_can_spend", rows.size - 1, "holder" to holder, "who" to who), holder, null, tc.engine.rules.Kind.INFO)
+    lines += tc.engine.rules.ExplainLine(Tr.n("preview.holds_blood_marker_can_spend", rows.last().spent, "holder" to holder, "who" to who), holder, null, tc.engine.rules.Kind.INFO)
     for (r in rows) lines += tc.engine.rules.ExplainLine(
         Tr.t("preview.hit_critical_wound_down_or", "v" to (if (r.spent == 0) Tr.t("preview.none_spent") else Tr.t("preview.spent", "spent" to r.spent)), "v2" to tc.engine.rules.Explain.rollText(r.hitNet), "v3" to pct(r.pHit), "v4" to pct(r.pCrit), "v5" to pct(r.pWound), "v6" to pct(r.pDown), "v7" to pct(r.pOut)),
         "", null, tc.engine.rules.Kind.INFO)
     if (note != null) lines += tc.engine.rules.ExplainLine(note, "", null, tc.engine.rules.Kind.INFO)
     return tc.engine.rules.ExplainSection(Tr.t("preview.blood_markers_2"), lines,
-        Tr.t("preview.hit_with_none_spent_with", "v" to pct(rows.first().pHit), "v2" to pct(rows.last().pHit), "v3" to (rows.size - 1)))
+        Tr.t("preview.hit_with_none_spent_with", "v" to pct(rows.first().pHit), "v2" to pct(rows.last().pHit), "v3" to rows.last().spent))
 }
 
 /** What the attacker may still add to the roll after the markers are spent: its own choices, which the chances above do not count. */
@@ -595,7 +595,7 @@ fun GameState.attackerLaterChoices(a: ModelState): List<String> = buildList {
 /** The incoming attack for the Blood Marker prompt: [r] is the resolved attack the resolver hands to [BloodChooser.spendOnAttackRoll]. */
 fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.engine.rules.ResolvedAttack): IncomingAttack {
     val max = bloodSpendCap(a, w, t, r.spec)
-    val rows = bloodSpendRows(a, r, max)
+    val rows = bloodSpendRows(a, r, max, t.side)
     val notes = attackerLaterChoices(a) + listOfNotNull(
         Tr.t("preview.tough_s_first_out_of", "v" to t.def.name).takeIf { r.targetHasTough && !t.toughUsed },
         Tr.t("preview.blast_the_hit_roll_decides").takeIf { w.tags.any { it.startsWith("BLAST") } },
@@ -615,20 +615,17 @@ fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.e
 
 /**
  * The attacker's preview with the Blood Marker case counted: when the opponent may spend the attacker's markers on this attack, a section gives the chances
- * with 0, 1, 2... spent, and says how many will be spent when the engine knows it (Overindulgence forces all; the AI opponent's choice is worked out now).
+ * with 0, 1, 2... spent, and says how many will be spent when the engine knows it (the AI opponent's choice is worked out now); with Overindulgence it is none or all.
  */
 fun tc.engine.rules.Explanation.withBlood(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, r: tc.engine.rules.ResolvedAttack): tc.engine.rules.Explanation {
     val cap = g.bloodSpendCap(a, w, t, r.spec)
     if (cap == 0) return this
-    val rows = g.bloodSpendRows(a, r, cap)
-    val forced = g.forcedBloodSpend(a, t, cap)
-    val ai = if (forced == null) (g.choosers[t.side] as? HeuristicAi)?.spendOnAttackRoll(g, a, w, t, r)?.coerceIn(0, cap) else null
+    val rows = g.bloodSpendRows(a, r, cap, t.side)
+    val ai = (g.choosers[t.side] as? HeuristicAi)?.spendOnAttackRoll(g, a, w, t, r)?.let { n -> g.bloodSpent(t.side, n, cap) }?.let { n -> rows.first { it.spent == n } }
     val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
-    val note = when {
-        forced != null -> Tr.t("preview.your_opponent_must_spend_all", "forced" to forced, "v" to pct(rows[forced].pHit), "v2" to pct(rows[forced].pDown), "rule" to Names.rule("Overindulgence"))
-        ai != null -> Tr.t("preview.your_ai_opponent_would_spend", "ai" to ai, "v" to pct(rows[ai].pHit), "v2" to pct(rows[ai].pDown))
-        else -> Tr.t("preview.your_opponent_decides_how_many")
-    }
+    val rule = if (g.spendsAllOrNone(t.side)) Tr.t("preview.your_opponent_spends_none_or", "n" to cap, "rule" to Names.rule("Overindulgence")) else null
+    val will = if (ai != null) Tr.t("preview.your_ai_opponent_would_spend", "ai" to ai.spent, "v" to pct(ai.pHit), "v2" to pct(ai.pDown)) else if (rule == null) Tr.t("preview.your_opponent_decides_how_many") else null
+    val note = listOfNotNull(rule, will).joinToString(". ")
     return copy(sections = sections + bloodSection(rows, a.def.name, Tr.t("preview.your_opponent"), note))
 }
 
@@ -640,7 +637,7 @@ data class TableChoice(val label: String, val dice: Int, val pHit: Double, val p
 /**
  * APP-7 G6: the chances of the attack of [m] with [w] on [t] (context [ctx], resolved [r]) if a choice is taken at the table: 1 to 3 Blessing
  * Markers of [m] spent on the hit roll (+1 DICE each), or 1 to 3 of its Blood Markers spent by the opponent (-1 DICE each, capped as the game
- * caps it: [bloodSpendCap]); Black Heart cast on it (+1 DICE for 1 Sin Marker); or the roll made Risky by Taedium Operandi. Empty for an attack that hits automatically. The headline chance assumes none.
+ * caps it: [bloodSpendCap]; only all of them with Overindulgence); Black Heart cast on it (+1 DICE for 1 Sin Marker); or the roll made Risky by Taedium Operandi. Empty for an attack that hits automatically. The headline chance assumes none.
  */
 fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, r: tc.engine.rules.ResolvedAttack): List<TableChoice> {
     if (r.spec.autoHit) return emptyList()
@@ -649,7 +646,8 @@ fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelS
         return TableChoice(label, n, o.pHit.toDouble(), o.pDownOrWorse.toDouble())
     }
     val bless = (1..minOf(m.blessing, 3)).map { n -> choice(Tr.n("preview.with_blessing_marker", n), n, Tr.t("preview.blessing_markers")) }
-    val blood = (1..minOf(bloodSpendCap(m, w, t, r.spec), 3)).map { n -> choice(Tr.n("preview.if_the_opponent_spends_blood", n), -n, Tr.t("preview.blood_markers_spent_by_the")) }
+    val cap = bloodSpendCap(m, w, t, r.spec)
+    val blood = (if (cap > 0 && spendsAllOrNone(t.side)) listOf(cap) else (1..minOf(cap, 3)).toList()).map { n -> choice(Tr.n("preview.if_the_opponent_spends_blood", n), -n, Tr.t("preview.blood_markers_spent_by_the")) }
     // Black Heart (Court) and Taedium Operandi (Sloth p.39) are only for the active model's own rolls, as resolveAttack offers them
     val heart = if (m.id == active?.id && blackHeartSin(m) > 0) listOf(choice(Tr.t("preview.with_sin_marker", "rule" to Names.rule("Black Heart")), 1, Tr.t("preview.text", "rule" to Names.rule("Black Heart")))) else emptyList()
     val sin = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)

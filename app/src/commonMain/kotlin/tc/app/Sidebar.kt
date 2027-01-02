@@ -403,12 +403,26 @@ internal fun ActionBody(
                 val t = view.model(p.target.id)
                 if (p.critical) Text(Tr.t("ui.game.injury.headCrit"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 val maxExtra = if (p.bathOnly) 0 else p.markers - if (InjuryDraft.bloodbath) p.bloodbathCost else 0
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (p.allOrNone) {
+                    // Overindulgence: each answer is a tap, with no button under the sheet (Footer)
+                    AllOrNone(p.markers)
+                    fun extra(n: Int) = if (n > 0) Tr.t("ui.game.injury.extra", "n" to n) else null
+                    val ways = listOfNotNull(
+                        tc.engine.sim.InjurySpend.NONE to Tr.t("ui.game.dontSpend"),
+                        extra(if (p.bathOnly) 0 else p.markers)?.let { tc.engine.sim.InjurySpend(p.markers, false) to it },
+                        (if (p.bathOnly) 0 else p.markers - p.bloodbathCost).takeIf { p.bloodbathCost <= p.markers }?.let { rest ->
+                            tc.engine.sim.InjurySpend(rest, true) to listOfNotNull(Tr.t("ui.game.injury.bath", "cost" to p.bloodbathCost), extra(rest)).joinToString(" · ")
+                        },
+                    )
+                    for ((spend, label) in ways) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendOnInjury(spend) }.sheetAnswer()) {
+                        Text(label, color = P.bone, fontWeight = FontWeight.Bold)
+                    }
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TacticalButton("-", { if (InjuryDraft.extra > 0) InjuryDraft.extra-- }, Modifier.width(56.dp), filled = false)
                     Text(Tr.t("ui.game.injury.extra", "n" to InjuryDraft.extra), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     TacticalButton("+", { if (InjuryDraft.extra < maxExtra) InjuryDraft.extra++ }, Modifier.width(56.dp), filled = false)
                 }
-                if (p.bloodbathCost <= p.markers) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!p.allOrNone && p.bloodbathCost <= p.markers) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Switch(checked = InjuryDraft.bloodbath, onCheckedChange = {
                         InjuryDraft.bloodbath = it
                         InjuryDraft.extra = InjuryDraft.extra.coerceAtMost(p.markers - if (it) p.bloodbathCost else 0)
@@ -449,6 +463,10 @@ private fun WhoLine(content: @Composable () -> Unit) = androidx.compose.foundati
     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
 ) { content() }
 
+/** Overindulgence (Court p.33): why only none or all of the [n] Blood Markers can be spent. */
+@Composable
+private fun AllOrNone(n: Int) = Text(Tr.t("ui.game.injury.allOrNone", "rule" to Names.rule("Overindulgence"), "n" to n), color = P.ash, fontSize = 12.sp)
+
 /** Two answers side by side ([SideBySide]); more of them, one over another. */
 @Composable
 private fun OneOf(count: Int, answers: @Composable (Modifier) -> Unit) =
@@ -471,6 +489,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 // Every number below comes from the engine (IncomingAttack): the same resolver and odds as the attacker's preview.
                 val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
                 Text(Tr.t("ui.game.incoming.with", Tr.t("ui.game.cast.attack") to inc.attack, "weapon" to inc.weapon), color = P.bone, fontWeight = FontWeight.Bold)
+                if (p.allOrNone) AllOrNone(p.maxMarkers)
                 OneOf(inc.rows.size) { at ->
                     for (row in inc.rows) {
                         val n = row.spent
@@ -492,7 +511,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 ExplainToggle(listOf(inc.explain))
             } else {
                 Text(Tr.t("ui.game.incoming.spend", "n" to p.maxMarkers), color = P.bone)
-                for (n in 0..p.maxMarkers) {
+                for (n in if (p.allOrNone) listOf(0, p.maxMarkers) else (0..p.maxMarkers).toList()) {
                     Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendOnAttack(n) }.sheetAnswer()) {
                         Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.n("ui.game.spendDie", n), color = P.bone, fontWeight = FontWeight.Bold)
                     }
@@ -507,8 +526,10 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
             }
             Text((if (p.dice != 0) Tr.t("ui.game.enemyRoll.net", "what" to RollText.title(p.what), "dice" to dice(p.dice)) else Tr.t("ui.game.enemyRoll.text", "what" to RollText.title(p.what))), color = P.bone)
-            OneOf(p.markers + 1) { at ->
-                for (n in 0..p.markers) {
+            if (p.allOrNone) AllOrNone(p.markers)
+            val spends = if (p.allOrNone) listOf(0, p.markers) else (0..p.markers).toList()
+            OneOf(spends.size) { at ->
+                for (n in spends) {
                     val chance = p.chances.getOrNull(n)?.let { pct(it) }
                     Box(at.panel(false).choice { if (!stale()) s.spendOnTest(n) }.sheetAnswer()) {
                         Column {
@@ -738,7 +759,7 @@ internal fun askText(prompt: Prompt): Pair<String, androidx.compose.ui.graphics.
 /** The line and the button under the prompt sheet's body. */
 @Composable
 internal fun Footer(s: GameDriver, prompt: Prompt, onExit: () -> Unit, stale: () -> Boolean, onRestart: () -> Unit = {}) {
-    if (prompt !is Prompt.SpendOnInjury && prompt !is Prompt.GameOver && prompt !is Prompt.Failed) return
+    if ((prompt !is Prompt.SpendOnInjury || prompt.allOrNone) && prompt !is Prompt.GameOver && prompt !is Prompt.Failed) return
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         val m = Modifier.fillMaxWidth().padding(8.dp)

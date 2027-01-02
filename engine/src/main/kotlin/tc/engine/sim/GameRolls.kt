@@ -108,8 +108,7 @@ private fun rollWhat(what: String): String = if (what == "GOD IS WITH US!") Name
 private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
     if (m.markers <= 0 || m === dragon) return dice   // Inexorable (Rulebook p.87)
     if (what == "TORTURE" && "mutual-satisfaction" in m.def.abilities) return dice   // Mutual Satisfaction: its Blood Markers cannot add -DICE to a Torture roll
-    val cap = 6
-    val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.markers) else opponentOf(m)?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.markers))
+    val j = bloodSpent(1 - m.side, opponentOf(m)?.spendOnTest(this, m, dice, what) ?: 0, minOf(6, m.markers))
     if (j <= 0) return dice
     m.spendMarkers(j)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.the_opponent_spends_of_s", "j" to j, "m" to name(m), "j" to j, "what" to rollWhat(what)))

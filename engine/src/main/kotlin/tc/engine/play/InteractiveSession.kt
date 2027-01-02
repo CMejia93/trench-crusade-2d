@@ -77,6 +77,8 @@ import tc.engine.sim.autoUnsummon
 import tc.engine.sim.autoWrack
 import tc.engine.sim.blackHeartSin
 import tc.engine.sim.bloodbathCost
+import tc.engine.sim.injurySpends
+import tc.engine.sim.spendsAllOrNone
 import tc.engine.sim.castArea
 import tc.engine.sim.castAttack
 import tc.engine.sim.castLabel
@@ -730,11 +732,13 @@ class SeatOptions {
     /**
      * [attacker] attacks your [target] and holds Blood Markers: spend 0..[maxMarkers] of them for -1 DICE each on its Success Roll to hit. [incoming] is what
      * is happening and the chances with 0, 1, 2... spent, from the same resolver and odds as the attacker's preview (its `explain` is the full calculation).
+     * [allOrNone] here and below: Overindulgence (Court p.33), the only answers are none and the most allowed.
      */
-    @Serializable data class SpendOnAttack(val attacker: ModelState, val target: ModelState, val maxMarkers: Int, val incoming: tc.engine.sim.IncomingAttack? = null) : Prompt
+    @Serializable data class SpendOnAttack(val attacker: ModelState, val target: ModelState, val maxMarkers: Int, val incoming: tc.engine.sim.IncomingAttack? = null, val allOrNone: Boolean = false) : Prompt
     /** The opponent's Success Roll for [model] (which holds [markers] Blood Markers) is about to be made with [dice] net dice: spend 0..[markers] of them for -1 DICE each. [chances] is the chance to pass with 0, 1, 2... spent. */
-    @Serializable data class SpendOnTest(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
-    @Serializable data class SpendOnInjury(val attacker: ModelState, val target: ModelState, val critical: Boolean, val markers: Int, val bloodbathCost: Int, /** The markers pay for a Bloodbath Roll only (Mendelist Chemicals, Cockroach Vitality). */ val bathOnly: Boolean = false) : Prompt
+    @Serializable data class SpendOnTest(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>, val allOrNone: Boolean = false) : Prompt
+    /** Answer with an [InjurySpend]; with [allOrNone]: none, all as INJURY DICE, or a Bloodbath Roll with the rest as INJURY DICE. */
+    @Serializable data class SpendOnInjury(val attacker: ModelState, val target: ModelState, val critical: Boolean, val markers: Int, val bloodbathCost: Int, /** The markers pay for a Bloodbath Roll only (Mendelist Chemicals, Cockroach Vitality). */ val bathOnly: Boolean = false, val allOrNone: Boolean = false) : Prompt
     /** Before a Success Roll of one of your models that holds Blessing Markers: spend 0..[markers] for +1 DICE each. [chances] is the chance to pass with 0, 1, 2... markers spent. */
     @Serializable data class SpendBlessingOnRoll(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
     /** The opponent is making an Injury Roll for your model: spend 0..[markers] Blessing Markers for -1 INJURY DICE each. */
@@ -2673,21 +2677,19 @@ class InteractiveSession(
 
         override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int =
             reading(side) { g.incomingAttack(attacker, weapon, target, resolved) }.let { inc ->
-                val max = inc.rows.size - 1
-                ask(Prompt.SpendOnAttack(attacker, target, max, inc)) { it is Int && it in 0..max } as Int
+                ask(Prompt.SpendOnAttack(attacker, target, inc.rows.last().spent, inc, g.spendsAllOrNone(side))) { n -> inc.rows.any { it.spent == n } } as Int
             }
 
         override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int {
             if (!blessingPrompts || !askBloodOnTests || m.markers <= 0) return 0
             val cap = minOf(6, m.markers)
             val chances = (0..cap).map { tc.engine.dice.SuccessRoll.passChance(dice - it).toDouble() }
-            return ask(Prompt.SpendOnTest(m, what, dice, cap, chances)) { it is Int && it in 0..cap } as Int
+            val all = g.spendsAllOrNone(side)
+            return ask(Prompt.SpendOnTest(m, what, dice, cap, chances, all)) { it is Int && it in 0..cap && (!all || it == 0 || it == cap) } as Int
         }
 
         override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend =
-            ask(Prompt.SpendOnInjury(attacker, target, critical, target.markers, g.bloodbathCost(target, attacker, weapon), bathOnly = g.bathOnly(target))) { a ->
-                a is InjurySpend && a.extraDice >= 0 && (a.extraDice == 0 || !g.bathOnly(target)) && (if (a.bloodbath) g.bloodbathCost(target, attacker, weapon) else 0) + a.extraDice <= target.markers
-            } as InjurySpend
+            ask(Prompt.SpendOnInjury(attacker, target, critical, target.markers, g.bloodbathCost(target, attacker, weapon), bathOnly = g.bathOnly(target), allOrNone = g.spendsAllOrNone(side))) { it in g.injurySpends(attacker, target, weapon) } as InjurySpend
     }
 }
 
