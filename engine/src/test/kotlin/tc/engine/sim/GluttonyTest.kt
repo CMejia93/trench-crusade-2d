@@ -186,6 +186,28 @@ class GluttonyTest {
         assertEquals(1, sin(down = false, face = 6, omnia = false))
     }
 
+    @Test fun `Omnia Devoranda - the Torture preview counts the Sin Markers that playing it gives`() {
+        fun check(down: Boolean, devoured: Boolean, omnia: Boolean, onSuccess: Int, onMiss: Int) {
+            for ((face, expected) in listOf(6 to onSuccess, 1 to onMiss)) {
+                val g = game(Triple(0, def("yoke-fiend+torture-instrument", if (omnia) gl + "omnia-devoranda" else emptyList()), p(5, 3)),
+                    Triple(0, data.model("wretched"), p(6, 3)), Triple(1, data.model("wretched"), p(25, 3)))
+                if (down) g.models[1].status = Status.DOWN
+                g.models[0].sin = 0; g.act.devoured = devoured
+                val cast = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "torture" }
+                val preview = g.actionRoll(g.models[0], cast)!!
+                val text = if (face == 6) preview.onPass else preview.onFail
+                assertEquals(expected, Regex("""gains (\d+) Sin""").find(text)?.groupValues?.get(1)?.toInt() ?: 0, text)
+                g.apply(cast, ScriptedRng(List(60) { face }))
+                assertEquals(expected, g.models[0].sin)
+            }
+        }
+        check(down = false, devoured = false, omnia = true, onSuccess = 2, onMiss = 0)
+        check(down = true, devoured = false, omnia = true, onSuccess = 2, onMiss = 1)
+        check(down = true, devoured = true, omnia = true, onSuccess = 1, onMiss = 0)
+        check(down = false, devoured = false, omnia = false, onSuccess = 1, onMiss = 0)
+        check(down = true, devoured = false, omnia = false, onSuccess = 1, onMiss = 0)
+    }
+
     // ---- Starving Masses and Mercenaries (Mercenaries p.5) --------------------------------------------------------------------------------
     @Test fun `Starving Masses - a Mercenary gets neither the Dash die nor the Indolent Elites`() {
         val g = game(Triple(0, def("goetic-warlock", gl), p(3, 3)), Triple(0, def("wretched", gl), p(3, 5)), Triple(0, def("sin-eater+sin-eater-glutton", gl), p(5, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)

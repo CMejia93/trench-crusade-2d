@@ -286,3 +286,7 @@ Heaps on the Mine Crater rose up to 16% over the height the rules give them and 
 ## APP-278: in the Eye view only the part under the crosshair is outlined (fixed 2026-12-29)
 
 Every part seen of the model under the crosshair was tinted green and outlined. `drawSeenParts` now takes the part under the crosshair and draws only its outline, a black line under one in the part's colour, with no fill; nothing on what does not count or on a part not seen. Test: `CrosshairTest.onlyThePartUnderTheCrosshairIsOutlined`.
+
+## RULES-44: the Torture preview said 1 Sin Marker in Gluttony (fixed 2027-01-01)
+
+In the Hungering Throne of Gluttony the Torture preview left out Omnia Devoranda's Sin Marker (Court p.33), and so did the AI's value for a Torture; the log and the count were right. `tortureSin` (`sim/GameAttacks.kt`) now gives the counts on a success and a miss to both. Test: `GluttonyTest.Omnia Devoranda - the Torture preview counts the Sin Markers that playing it gives`.
