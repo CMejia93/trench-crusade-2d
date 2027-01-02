@@ -206,7 +206,7 @@ object Projectiles {
     }
 
     private fun special(s: Motion.Special, view: ViewState, board: Board, fxMs: Int): List<Shot> {
-        if (s.target < 0 || s.target == s.actor) return emptyList()
+        if (s.failed || s.target < 0 || s.target == s.actor) return emptyList()
         val colour = when (s.fx) {
             SpecialFx.CURSE -> 0xA05CFF; SpecialFx.BLOOD -> 0xE0202A; SpecialFx.LIGHT, SpecialFx.BLESS, SpecialFx.HEAL -> 0xFFE89A
             SpecialFx.ELEMENT -> 0x6AD0FF; SpecialFx.GAZE -> 0x7CFF6A; else -> return emptyList()

@@ -77,5 +77,7 @@ enum class OffTurn(private val key: String, private val rule: String? = null) {
         companion object { const val POINT = -1 }
     }
     /** A spell or special ACTION; `spell` is the rule's id when something looks for it. */
-    @Serializable data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC, val spell: String = "") : Motion
+    @Serializable data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC, val spell: String = "",
+        /** APP-290: the Success Roll of the cast failed: only the caster's gesture plays. */
+        val failed: Boolean = false) : Motion
 }

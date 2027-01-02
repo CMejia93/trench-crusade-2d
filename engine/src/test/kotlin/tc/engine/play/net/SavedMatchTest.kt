@@ -163,7 +163,7 @@ class SavedMatchTest {
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":29"), data), "SIM-68: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":30"), data), "SIM-70: a match saved two builds before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":31"), data), "APP-269: a match saved by the build before still opens")
-        for (v in 32..46) assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":$v"), data), "MOVE-28 to MOVE-30: a match saved with $v still opens")
+        for (v in 32..47) assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":$v"), data), "MOVE-28 to MOVE-30: a match saved with $v still opens")
     }
 
     /** APP-255: a match saved before the warbands said their faction and variant opens, with none. */

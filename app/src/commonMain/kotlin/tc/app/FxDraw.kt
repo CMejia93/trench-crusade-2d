@@ -517,6 +517,8 @@ internal fun DrawScope.drawSpecialFx(anim: Motion.Special, view: ViewState, c: F
     val at = b ?: a                     // where the effect lands: the target, or the caster itself
     val r = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f)
     val rt = c * 0.38f * ((bm ?: am).baseMm.coerceAtLeast(25) / 25f)
+    // APP-290: a failed cast: a short grey ring on the caster, nothing flies and nothing lands
+    if (anim.failed) { drawCircle(Color.Gray.copy(alpha = (1f - t) * 0.8f), r + c * 0.4f * t, a, style = Stroke(2.dp.toPx())); return }
     val seed = anim.actor * 17 + anim.target
     val fade = 1f - seg(t, 0.7f, 1f)
     val toward = if (b != null && b != a) unit(a, b) else Offset(0f, -1f)

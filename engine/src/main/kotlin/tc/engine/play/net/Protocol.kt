@@ -103,8 +103,9 @@ import tc.engine.sim.Warband
  * Gluttony warband that spent Blood Markers may not.
  * 47 (APP-270): [tc.engine.sim.Command.CHARGE]; Hegemon's Will is ordered with a bare word and asks whose Infection Marker comes off. A match saved with 46 still opens; one with a
  * commanded Move may not.
+ * 48 (APP-290): [tc.engine.sim.Motion.Special.failed]. A match saved with 47 still opens.
  */
-const val PROTOCOL = 47
+const val PROTOCOL = 48
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

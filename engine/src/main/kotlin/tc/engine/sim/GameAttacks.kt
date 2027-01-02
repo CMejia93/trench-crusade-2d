@@ -324,7 +324,7 @@ internal fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState,
         else -> "NO TARGET: FAILS" to Tone.BAD
     }
     // `success`: the die lands on its own before the question of who takes the shot, and before the hit dice
-    emit("SHOOTING INTO MELEE - ${aimed.def.name}", m, aimed, listOf(DiceStep("D6", listOf(die), listOf(true), 0, 0, die, outcome, tone)), outcome, tone, success = true)
+    emit("SHOOTING INTO MELEE - ${aimed.def.name}", m, aimed, listOf(DiceStep("D6", listOf(die), listOf(true), 0, 0, die, outcome, tone)), outcome, tone, success = true, failed = die <= 3 && options.isEmpty())
     if (die > 3) return aimed
     if (options.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")); return null }
     val pick = choosers[m.side]?.strayShot(this, m, w, aimed, options)?.takeIf { p -> options.any { it.id == p.id } }

@@ -1157,7 +1157,7 @@ class GameState(
         return tc.engine.rules.Explanation(RollText.title(title), RollText.word(outcome), sections)
     }
 
-    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null, success: Boolean = false, soFar: RollSoFar? = null) {
+    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null, success: Boolean = false, soFar: RollSoFar? = null, failed: Boolean = false) {
         val notes = rollNotes.toList(); rollNotes.clear()
         if (soFar != null) { rollsSoFar.remove(soFar); soFar.id = rollSeq + 1; finished = soFar }
         rollListener?.let { it(RollEvent(++rollSeq, turn, title, actor?.id, target?.id, steps, outcome, tone, rollExplanation(title, steps, outcome, notes, base), success)) }
@@ -1170,11 +1170,11 @@ class GameState(
             }
             note("  \uD83C\uDFB2 ${RollText.title(title)}: $detail -> ${RollText.word(outcome)}")
         }
-        if (success) playTested()
+        if (success) playTested(failed)
     }
     /** APP-73: the picture of an ACTION or spell whose Success Roll is still to come: sent once the dice are rolled, before what they cause. */
     internal var testedMotion: Motion? = null
-    internal fun playTested() { testedMotion?.let { testedMotion = null; emitMotion(it) } }
+    internal fun playTested(failed: Boolean = false) { testedMotion?.let { testedMotion = null; emitMotion(if (failed && it is Motion.Special) it.copy(failed = true) else it) } }
     internal fun successStep(label: String, net: Int, rolled: tc.engine.dice.Pool.Rolled): DiceStep {
         val r = SuccessRoll.classify(rolled.sum)
         val (v, t) = when (r) { RollResult.CRITICAL -> "CRITICAL" to Tone.GOOD; RollResult.SUCCESS -> "SUCCESS" to Tone.GOOD; else -> "FAIL" to Tone.BAD }

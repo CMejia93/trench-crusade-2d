@@ -42,7 +42,7 @@ object SoundCues {
             is Motion.Activate -> emptyList()
             is Motion.Travel -> travel(m, view, board, fx.actMs)
             is Motion.Strike -> strike(m, view, board, fx.actMs, fx.id)
-            is Motion.Special -> listOf(Cue(name(m.fx), 0))
+            is Motion.Special -> listOf(Cue(if (m.failed) "miss" else name(m.fx), 0))   // APP-290: a failed cast sounds like a miss
         }
         action.mapTo(out) { it.copy(atMs = fx.realAt(it.atMs + fx.waitMs)) }
         return out.map { it.copy(atMs = it.atMs.coerceIn(0, max(0, fx.ms))) }.sortedBy { it.atMs }
