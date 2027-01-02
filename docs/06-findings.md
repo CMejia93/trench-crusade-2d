@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-299, BUILDER-36, SIM-73, RULES-45, MOVE-31, SCENARIOS-41, BUILD-46, TEST-31, DOCS-19.
+Next free: APP-300, BUILDER-36, SIM-73, RULES-45, MOVE-31, SCENARIOS-44, BUILD-46, TEST-31, DOCS-19.
 
 ## Findings
 - **APP-297** [QUICK] [Sonnet] (APP-262, read in the code, not run): on Android the map builder's 3D look is black until its first picture, as a match was before APP-262. Fix: `SolidLook` in `app/src/commonMain/kotlin/tc/app/MapBuilder.kt` does what `GameScreen.kt` does round its `HdBoardPane`: `var covered by remember { mutableStateOf(!ONE_THREAD) }`, `onReady = { covered = false }`, `onLost = { covered = true }`, and `if (covered) HdCover()` after the pane and before the row with ⟲ ⟳, so those and the 2D button stay in reach; the web stays as it is. Test, in `HdCoverTest` (its `FakeGpu`): a saved map opened in `MapBuilderScreen` and switched to 3D (tag `ui.maps.look3d`) shows `hd-cover` until the picture is done, again after a new surface, and never when the table cannot open; back to 2D it is gone. Look at it once on the emulator. Nothing for 07.

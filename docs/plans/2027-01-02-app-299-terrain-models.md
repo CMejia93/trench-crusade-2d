@@ -1,0 +1,45 @@
+# APP-299: rounder, more detailed terrain models in 3D
+
+Written against 4236e9d8. **Model:** [Opus]. **Size:** 1.5-2.5 hours Active in two parts, a gate after P1. Compare SIM-69 (45 min) and SCENARIOS-33 (2 h 06 min).
+
+**Collisions checked (4236e9d8):** SCENARIOS-42 (backlog) turns the parts this plan redraws and runs after it; SIM-72 (backlog) measures the Tank Graveyard, whose wrecks get a slightly other outline for sight: never while it measures; APP-297 (quick finding): `SolidLook` in `MapBuilder.kt`, not touched here. Open PRs 147 (APP-167) and 146 (APP-164): no shared file. Branches with an open ID: none shares a file.
+
+**Asked (Christian, 2027-01-02):** the 3D terrain models look too squared and low in detail; the transport wreck has square wheels and panels that go through each other.
+
+**Found in the code (read, not run):**
+- `transport` (`Maker`, `sim/ObstacleShape.kt` ~528): each wheel is one box, 0.6" x 0.6". Each of the three "hoops" is one plate 1.6" wide across the whole bed, from 1" up to the top, and it sticks out through the bed's sides.
+- `gun` (~542): its standing wheel is one box. `wheel` (~473, and its copy `Pen.wheel` in `play/WholePiece.kt` ~312) is three boxes, a stepped cross and no circle. `cannon` (`play/TableMesh.kt` ~823) has box wheels too.
+- A piece on several cells can only be made of boxes, slabs and upright drums: `WholePiece.piece` stops with an error on any other part.
+
+## What stays
+Cells, heights, Cover, climbing and place of every piece. The shape that is drawn is still the one that blocks sight (SIM-69): a solid part stays inside its piece's cells and under its height. Trim thinner than 0.1" is drawn only, as in `SolidParts`.
+
+## P1: round parts, and the vehicles (then the gate)
+1. **A round part.** `ObstaclePart.Wheel` (centre, direction of its axle, radius, width, solid or spoked) and the lying `ObstaclePart.Barrel`, both allowed in a piece on several cells: `Maker.wheel` makes a `Wheel`, `WholePiece` gets the same two parts and `Pen.wheel` uses them, `TableMesh.Builder` draws a wheel with 12 sides, a tyre, a sunk face, a hub and, if spoked, 8 spokes; `drawWhole` (`app/.../Board.kt` ~420) draws it from above as the rectangle it is. For sight (`solids`) a wheel is today's three boxes, inside the circle.
+2. **Trim.** `WholeObstacle` gets `trim`, parts that are drawn and block nothing.
+3. **Redraw in `Maker`:**
+   - **transport:** round wheels under mudguards, one missing and one lying flat; a bonnet with a radiator; a cab with open windows and a torn roof; a bed of boards with a tailgate hanging; the hoops as thin bent bars (two posts and a top bar each) standing inside the sides, one broken.
+   - **tank:** tracks with sloped ends, road wheels and links, a hull with sloped sides, an eight-sided turret knocked askew with a round barrel, a hatch, an exhaust.
+   - **gun** and **fieldGun:** spoked wheels, a round barrel, a shield of two plates with a slot.
+   - **cart**, **brokenWagon**, **boiler**, **wreck:** round wheels; a 12-sided boiler barrel in place of its three boxes; the wreck's top stays flat (models stand on it), its sides get torn plates, ribs and a wheel arch.
+   - `cannon` of the gun batteries: round wheels and barrel.
+4. **Nothing goes through a panel.** New `PieceShapeTest`, over every `PieceCatalog` entry and size:
+   - no part comes out on both faces of a plate thinner than 0.15", unless it is on a short list by name (an axle through its wheel);
+   - no two faces of different colours lie within 0.01" of each other and overlap (they flicker);
+   - every solid part is inside its piece's cells and height.
+   Run it first on today's shapes: what fails is the list for P2.
+5. **Gate:** a sheet of the vehicles, before and after, from two sides in 3D, as SCENARIOS-6 and SCENARIOS-33 made theirs. Christian says yes or what to change; P2 follows his answer.
+
+## P2: everything else that reads as a box
+6. First a sheet of every catalogue piece as it is after P1. Then redraw what fails step 4 and what still reads as plain boxes. Expected: crates and ammunition boxes (boards, battens, rope handles), bunks, pillars and columns (round or eight-sided, broken at the top), sandbags (rounded bags along the top as `Builder.pillow` draws them), rocks and rubble (uneven faces), railway wagon and train wheels, landship tracks, the wheels in `TableScatter`.
+7. **Cost:** at most about 1,500 triangles a vehicle and 300 a small thing. On the Tank Graveyard, measure the 3D table's opening time and the timings of Options > Show timings before and after: opening at most 10% slower, 45 frames a second or more.
+
+## Tests
+`PieceShapeTest` (step 4); `SightTest` and the SIM-69 tests stay green, with a new case: a model is seen between the transport's hoops and not through its cab; `TerrainTilesTest` (app) for the 2D drawing. `TableMesh` tests that count parts follow the new ones.
+**Run:** `python tools/runtests.py --quick --focus`, the app compile, `:app:testAndroidHostTest`, CI.
+**Protocol:** the next number in `play/net/Protocol.kt`, as for SIM-69: both players' apps must see alike.
+**07:** a smoke step: the Tank Graveyard in 3D, a turn round a transport and a tank.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
