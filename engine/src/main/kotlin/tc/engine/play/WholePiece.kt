@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.Board
+import tc.engine.sim.Corner
 import tc.engine.sim.Dress
 import tc.engine.sim.LandmarkShape
 import tc.engine.sim.Look
@@ -38,6 +39,8 @@ class WholePiece private constructor(
     internal fun reaches(p: Pos): Boolean = parts.any { i -> when (i) {
         is Box -> i.x1 > p.x && i.x0 < p.x + 1 && i.z1 > p.y && i.z0 < p.y + 1
         is Slab -> { val t = i.thick / 2; maxOf(i.x0, i.x1) + t > p.x && minOf(i.x0, i.x1) - t < p.x + 1 && maxOf(i.z0, i.z1) + t > p.y && minOf(i.z0, i.z1) - t < p.y + 1 }
+        is Prism -> i.maxX > p.x && i.minX < p.x + 1 && i.maxZ > p.y && i.minZ < p.y + 1
+        is Wheel -> i.hull.let { it.maxX > p.x && it.minX < p.x + 1 && it.maxZ > p.y && it.minZ < p.y + 1 }
         is Drum -> i.x + i.r > p.x && i.x - i.r < p.x + 1 && i.z + i.r > p.y && i.z - i.r < p.y + 1
     } }
 
@@ -52,6 +55,20 @@ class WholePiece private constructor(
         override val top get() = y1 + r * DOME
         companion object { const val DOME = LandmarkShape.Round.DOME }
     }
+    /** APP-299: a solid with flat faces, as [ObstaclePart.Prism]. */
+    class Prism(val near: List<Corner>, val far: List<Corner>, override val rgb: Int, val bare: Boolean = false) : Part {
+        private val all = near + far
+        override val top = all.maxOf { it.y }; val low = all.minOf { it.y }
+        val minX = all.minOf { it.x }; val maxX = all.maxOf { it.x }; val minZ = all.minOf { it.z }; val maxZ = all.maxOf { it.z }
+        /** Its outline from above: the corners round it, in order. */
+        val above: List<Corner> by lazy {
+            val pts = all.sortedWith(compareBy({ it.x }, { it.z }))
+            fun half(from: List<Corner>): List<Corner> { val l = ArrayList<Corner>(); for (p in from) { while (l.size > 1 && (l[l.size - 1].x - l[l.size - 2].x) * (p.z - l[l.size - 2].z) - (l[l.size - 1].z - l[l.size - 2].z) * (p.x - l[l.size - 2].x) <= 1e-9) l.removeAt(l.size - 1); l += p }; return l.dropLast(1) }
+            half(pts) + half(pts.reversed())
+        }
+    }
+    /** APP-299: a wheel, as [ObstaclePart.Wheel]; [hub] is the colour of its spokes and hub. */
+    class Wheel(val of: ObstaclePart.Wheel, override val rgb: Int, val hub: Int) : Part { val hull = Prism(of.near, of.far, rgb); override val top get() = hull.top }
 
     /**
      * The drawing board of a piece: `a` runs along it from its back to its front and `c` across it, both from its middle, and [q] quarters clockwise turn that onto
@@ -96,6 +113,11 @@ class WholePiece private constructor(
         }
         fun drum(a: Double, c: Double, r: Double, y0: Double, y1: Double, rgb: Int) { parts += Drum(x(a, c), z(a, c), r, y + y0, y + y1, rgb) }
 
+        /** APP-299: a wheel on edge about ([a], [y], [c]), [wide] across; [side]: the way across the piece its face looks. */
+        fun wheel(a: Double, y: Double, c: Double, r: Double, wide: Double, side: Double, rgb: Int, hub: Int) {
+            val w = ObstaclePart.Wheel(x(a, c), this.y + y, z(a, c), x(0.0, side) - cx, 0.0, z(0.0, side) - cz, r, wide, 0, 0, false); parts += Wheel(w, rgb, hub)
+        }
+
         fun piece(cells: List<Pos>, surface: Surface, plain: Int, onPlinth: Boolean = false) = WholePiece(cells, surface, plain, q % 2 == 1, onPlinth, parts)
     }
 
@@ -104,16 +126,19 @@ class WholePiece private constructor(
         private const val FLAT = 0.02
         /** SIM-69: the colours of the parts of a piece ([ObstaclePart.n]), whose shape is [tc.engine.sim.ObstacleShapes]'. */
         private fun colours(look: Look, dress: Dress?): List<Int> = when (look) {
-            // red boards, the dark frame, rust, the dark inside, the roof
-            Look.WAGON -> listOf(0x6E3828, 0x2A2522, 0x54402F, 0x17120F, 0x5E5044)
-            Look.BOILER -> listOf(0x4A4A3A, 0x5C402C, 0x3A3630, 0x17120F, 0x2A2622, 0x3A2E26)
-            // steel, rust, tracks, the hatch
-            Look.TANK -> listOf(0x4A4A3A, 0x5A3A26, 0x26231F, 0x3A3A30)
-            Look.TRUCK -> listOf(0x3A2E26, 0x6A4430, 0x1E1C1A, 0x2A2420)
+            // red boards, the dark frame, rust, the dark inside, the roof, bare boards, the faces of its wheels
+            Look.WAGON -> listOf(0x6E3828, 0x2A2522, 0x54402F, 0x17120F, 0x5E5044, 0x7A4A34, 0x3E3630)
+            Look.BOILER -> listOf(0x4A4A3A, 0x5C402C, 0x3A3630, 0x17120F, 0x4E4438, 0x3A2E26)
+            // steel, rust, tracks, black, pale steel
+            Look.TANK -> listOf(0x4E5040, 0x5A3E2A, 0x2A2723, 0x1A1715, 0x66644E)
+            // the scorched cab, rust, tyres, black, boards, the wheels' faces, iron
+            Look.TRUCK -> listOf(0x46382E, 0x6A4430, 0x1E1C1A, 0x1C1815, 0x5E4A34, 0x54463A, 0x4A443A)
             Look.BEAMS -> listOf(0x3A2A1E, 0x4A3424, 0x5A402A)
-            Look.CART -> listOf(0x6A4C2C, 0x3A2A1E, 0x80603A)
-            Look.WRECK -> listOf(0x4A3A30, 0x6A4430, 0x3A2E26, 0x1E1C1A)
-            else -> if (dress == Dress.GUN_PIT) listOf(0x4E4A40, 0x5A4028, 0x4A3626, 0x3A3630, 0x5E5A4C) else listOf(0x4E4A40, 0x5A4028, 0x6A5A40, 0x3A2A1E)
+            Look.CART -> listOf(0x6A4C2C, 0x3A2A1E, 0x80603A, 0x2E2620)
+            // the hull, rust, its top and plates, black, ribs
+            Look.WRECK -> listOf(0x342A24, 0x6A4430, 0x4A3A30, 0x1E1C1A, 0x5A4A3E)
+            // iron, wood, the barrel or the rims, dark, the spokes or the barrel
+            else -> if (dress == Dress.GUN_PIT) listOf(0x4E4E3E, 0x5A4028, 0x3A2E24, 0x34302A, 0x5E5A4C, 0x6A4E34) else listOf(0x4E4A40, 0x5A4028, 0x6A5A40, 0x2E2620, 0x5E4630)
         }
 
         // the last table worked out: the views ask again for the same board each time they are drawn
@@ -139,9 +164,11 @@ class WholePiece private constructor(
 
         private fun piece(w: WholeObstacle): WholePiece {
             val rgb = colours(w.look, w.feature.dress)
-            val parts = w.parts.map { k -> when (k) {
+            val parts = (w.parts + w.trim).map { k -> when (k) {
                 is ObstaclePart.Slab -> if (k.box) Box(k.x0, k.x1, k.z0 - k.thick / 2, k.z0 + k.thick / 2, k.y0, k.tops[0], rgb[k.n]) else Slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops, rgb[k.n], k.deep)
                 is ObstaclePart.Drum -> Drum(k.x, k.z, k.r, k.y0, k.y1, rgb[k.n])
+                is ObstaclePart.Prism -> Prism(k.near, k.far, rgb[k.n], k.bare)
+                is ObstaclePart.Wheel -> Wheel(k, rgb[k.n], rgb[k.hub])
                 else -> error("no part of a piece on several cells")
             } }
             val (surface, plain) = when (w.look) { Look.BEAMS, Look.CART -> Surface.PLANKS to 0x6A4C2C; Look.WAGON -> Surface.PLANKS to 0x7A5A34; else -> Surface.METAL to 0x4A4A3A }
@@ -308,10 +335,8 @@ class WholePiece private constructor(
             return out
         }
 
-        /** A wheel on edge, [r] in radius about ([a], [y]), its faces at [c0] and [c1] across the piece. */
-        private fun Pen.wheel(a: Double, y: Double, r: Double, c0: Double, c1: Double, rgb: Int) {
-            box(a - r, a + r, y - r * 0.45, y + r * 0.45, c0, c1, rgb); box(a - r * 0.45, a + r * 0.45, y - r, y + r, c0, c1, rgb); box(a - r * 0.75, a + r * 0.75, y - r * 0.75, y + r * 0.75, c0, c1, rgb)
-        }
+        /** A wheel on edge, [r] in radius about ([a], [y]), its faces at [c0] and [c1] across the piece, the second the one looked at. */
+        private fun Pen.wheel(a: Double, y: Double, r: Double, c0: Double, c1: Double, rgb: Int, hub: Int = rgb) { val s = if (c1 > c0) 1.0 else -1.0; wheel(a, y, (c0 + c1) / 2, r, abs(c1 - c0), s, rgb, hub) }
 
         /**
          * SCENARIOS-6: the figure on a statue's plinth, over the middle of its cells: a robed saint with a halo, an angel with one wing broken off, or a horseman along its

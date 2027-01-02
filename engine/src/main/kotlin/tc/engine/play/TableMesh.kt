@@ -12,6 +12,7 @@ import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.SolidPart
+import tc.engine.sim.Corner
 import tc.engine.sim.ObstaclePart
 import tc.engine.sim.ObstacleShapes
 import tc.engine.sim.SolidParts
@@ -51,7 +52,7 @@ class TableMesh(
  * [bars], [BAR] numbers each: from (x, z) to (x, z) along its middle and its width across, then the heights of its foot and its top at both ends. [rounds], [ROUND] numbers
  * each: the middle (x, z), the radius, foot, top, and how many sides. Raised ground and what fills its cell are read from the board.
  */
-class Solids(val bars: FloatArray, val rounds: FloatArray) {
+class Solids(val bars: FloatArray, val rounds: FloatArray, /** APP-299: each the corners of two outlines, x, y, z, one outline after the other. */ val hulls: List<FloatArray> = emptyList()) {
     companion object { const val BAR = 9; const val ROUND = 6; val NONE = Solids(FloatArray(0), FloatArray(0)) }
 }
 
@@ -392,6 +393,7 @@ object TableMeshes {
             for (v in doubleArrayOf(x0, z0, x1, z1, wide, foot0, foot1, top0, top1)) bars += v.toFloat()
         }
         fun round(x: Double, z: Double, r: Double, foot: Double, top: Double, sides: Int) { for (v in doubleArrayOf(x, z, r, foot, top, sides.toDouble())) rounds += v.toFloat() }
+        private val hulls = ArrayList<FloatArray>()
         private var top = Surface.EARTH; private var side = Surface.EARTH_SIDE; private var plain = linear(0x4E4232)
         private var turnTop = false; private var turnSide = false; private var lane: Double? = null
 
@@ -566,7 +568,47 @@ object TableMeshes {
         /** SIM-69: a part of an obstacle ([ObstacleShapes]). */
         fun slab(k: ObstaclePart.Slab, rgb: Int) = if (k.box) box(k.x0, k.x1, k.y0, k.tops[0], k.z0 - k.thick / 2, k.z0 + k.thick / 2, rgb) else slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops, rgb, k.deep)
 
-        fun build(glows: List<Pos>) = TableMesh(pos.toArray(), nrm.toArray(), col.toArray(), idx.toArray(), glows, srf.toArray(), Solids(bars.toArray(), rounds.toArray()), names)
+        /** APP-299: a solid between two outlines of as many corners ([ObstaclePart.Prism]), each face as light as it looks up. */
+        fun prism(near: List<Corner>, far: List<Corner>, rgb: Int, bare: Boolean = false) {
+            hulls += FloatArray(6 * near.size) { i -> val k = if (i < 3 * near.size) near[i / 3] else far[i / 3 - near.size]; (if (i % 3 == 0) k.x else if (i % 3 == 1) k.y else k.z).toFloat() }
+            val a = near.map { V3(it.x, it.y, it.z) }; val b = far.map { V3(it.x, it.y, it.z) }
+            val mid = (a + b).reduce { p, q -> p + q } * (0.5 / a.size)
+            for (i in a.indices) { val j = (i + 1) % a.size; side(listOf(a[i], a[j], b[j], b[i]), mid, rgb) }
+            if (!bare) side(a, mid, rgb); side(b, mid, rgb)
+        }
+        /** One flat face of a solid about [mid], in pairs of triangles. */
+        private fun side(f: List<V3>, mid: V3, rgb: Int, k: Double = 1.0) {
+            var n = V3(0.0, 0.0, 0.0); for (i in 1 until f.size - 1) n += (f[i] - f[0]) cross (f[i + 1] - f[0])
+            if (n.length < 1e-7) return
+            n = n.unit(); if (((f[0] - mid) dot n) < 0) n *= -1.0
+            val c = linear(rgb, k * (0.8 + 0.2 * maxOf(0.0, n.y))); var i = 1
+            while (i < f.size - 1) { quad(f[0], f[i], f[i + 1], f[minOf(i + 2, f.size - 1)], n, c); i += 2 }
+        }
+        /** APP-299: a wheel: a tyre, a face sunk in it with a hub, or eight spokes; its back is plain unless one sees through it. */
+        fun wheel(w: ObstaclePart.Wheel, rgb: Int, hub: Int) {
+            hulls += FloatArray(72) { i -> val k = if (i < 36) w.near[i / 3] else w.far[i / 3 - 12]; (if (i % 3 == 0) k.x else if (i % 3 == 1) k.y else k.z).toFloat() }
+            val u = V3(w.ax, w.ay, w.az); val m = V3(w.x, w.y, w.z); val half = w.wide / 2
+            fun ring(r: Double, at: Double, n: Int = ObstaclePart.Wheel.SIDES) = (m + u * at).let { p -> ObstaclePart.Wheel.ring(Corner(p.x, p.y, p.z), Corner(u.x, u.y, u.z), r, n).map { V3(it.x, it.y, it.z) } }
+            fun lit(c: Int, n: V3, k: Double) = linear(c, k * (0.8 + 0.2 * maxOf(0.0, n.y)))
+            /** The faces between two rings; [n] says which way each looks. */
+            fun band(a: List<V3>, b: List<V3>, c: Int, k: Double, n: (V3) -> V3) { for (i in a.indices) { val j = (i + 1) % a.size; val way = n((a[i] + a[j]) * 0.5 - m); quad(a[i], a[j], b[j], b[i], way, lit(c, way, k)) } }
+            val out = { p: V3 -> (p - u * (p dot u)).unit() }; val back = { p: V3 -> out(p) * -1.0 }
+            val outer = ring(w.r, -half); val face = ring(w.r, half); val rim = w.r * if (w.spoked) 0.84 else 0.7
+            band(outer, face, rgb, 1.0, out); band(face, ring(rim, half), rgb, 1.25) { u }
+            if (w.spoked) {
+                band(outer, ring(rim, -half), rgb, 1.25) { u * -1.0 }; band(ring(rim, -half), ring(rim, half), rgb, 0.7, back)
+                val e = ring(1.0, 0.0, 8).map { it - m }; val long = rim * 0.985; val thin = w.r * 0.055; val deep = half * 0.6
+                for (d in e) { val s = u cross d; val a = m + d * (w.r * 0.1); val b = m + d * long
+                    for (k in listOf(1.0, -1.0)) { val g = s * (thin * k); val h = u * (deep * k); quad(a + g - u * deep, b + g - u * deep, b + g + u * deep, a + g + u * deep, s * k, lit(hub, s * k, 0.9)); quad(a + h - s * thin, b + h - s * thin, b + h + s * thin, a + h + s * thin, u * k, lit(hub, u * k, 1.0)) } }
+            } else {
+                val sunk = half * 0.35
+                band(ring(rim, half), ring(rim, sunk), rgb, 0.7, back); side(ring(rim, sunk), m - u * half, hub, 0.95); side(outer, m, rgb)
+            }
+            val h = w.r * 0.2; val tip = half * 0.96; val foot = if (w.spoked) -tip else 0.0
+            band(ring(h, foot, 8), ring(h, tip, 8), hub, 1.1, out); side(ring(h, tip, 8), m, hub, 1.3); if (w.spoked) side(ring(h, foot, 8), m, hub, 1.3)
+        }
+
+        fun build(glows: List<Pos>) = TableMesh(pos.toArray(), nrm.toArray(), col.toArray(), idx.toArray(), glows, srf.toArray(), Solids(bars.toArray(), rounds.toArray(), hulls), names)
     }
 
     /** SCENARIOS-29: numbers put one after another without a box around each: a mesh has half a million. */
@@ -626,6 +668,17 @@ object TableMeshes {
                 val ox = (z1 - z0) / long * half; val oz = -(x1 - x0) / long * half
                 fun at(k: Double, o: Double) = V3(x0 + (x1 - x0) * k + ox * o, y, z0 + (z1 - z0) * k + oz * o)
                 face(at(from, -1.0), at(to, -1.0), at(to, 1.0), at(from, 1.0))
+            }
+            for (h in s.hulls) {
+                val k = h.size / 6; fun v(i: Int) = V3(h[3 * i].toDouble(), h[3 * i + 1].toDouble(), h[3 * i + 2].toDouble())
+                val all = List(2 * k, ::v); if (!cut(all.minOf { it.y }, all.maxOf { it.y })) continue
+                // where the ceiling meets its edges, in order round their middle
+                val at = ArrayList<V3>(); val up = maxOf(c, all.minOf { it.y } + 1e-4)
+                for (i in 0 until k) for ((p, q) in listOf(all[i] to all[(i + 1) % k], all[k + i] to all[k + (i + 1) % k], all[i] to all[k + i]))
+                    if ((p.y - up) * (q.y - up) < 0) at += ((up - p.y) / (q.y - p.y)).let { V3(p.x + (q.x - p.x) * it, y, p.z + (q.z - p.z) * it) }
+                if (at.size < 3) continue
+                val mid = V3(at.sumOf { it.x } / at.size, y, at.sumOf { it.z } / at.size); at.sortBy { kotlin.math.atan2(it.z - mid.z, it.x - mid.x) }
+                for (i in at.indices) face(mid, at[i], at[(i + 1) % at.size], at[(i + 1) % at.size])
             }
             val r = s.rounds
             for (i in r.indices step Solids.ROUND) {
@@ -760,6 +813,8 @@ object TableMeshes {
             fun draw() { for (i in w.parts) when (i) {
                 is WholePiece.Box -> b.box(i.x0, i.x1, i.y0, i.y1, i.z0, i.z1, i.rgb)
                 is WholePiece.Slab -> b.slab(i.x0, i.z0, i.x1, i.z1, i.thick, i.y0, i.tops, i.rgb, i.deep)
+                is WholePiece.Prism -> b.prism(i.near, i.far, i.rgb, i.bare)
+                is WholePiece.Wheel -> b.wheel(i.of, i.rgb, i.hub)
                 is WholePiece.Drum -> b.drum(i.x, i.z, i.r, i.y0, i.y1, i.rgb)
             } }
             w.trim?.let { b.named(it) { draw() } } ?: draw()
@@ -823,22 +878,25 @@ object TableMeshes {
     private fun cannon(b: Builder, cx: Double, cz: Double, g: Double, right: Boolean) {
         val bronze = 0x8A5A2B; val brass = 0xC9A24B; val wood = 0x2A1D14
         val d = if (right) 1.0 else -1.0
-        // a box from x0 to x1 along the barrel, counted from the middle towards the muzzle
-        fun part(x0: Double, x1: Double, y0: Double, y1: Double, z: Double, half: Double, rgb: Int) =
-            b.box(cx + minOf(d * x0, d * x1), cx + maxOf(d * x0, d * x1), g + y0, g + y1, cz + z - half, cz + z + half, rgb)
-        // the round plinth, as three flat slabs
+        /** APP-299: a round bar along the barrel from [x0] to [x1], counted from the middle towards the muzzle, its axis [y] up, [r0] and [r1] in radius at its ends. */
+        fun bar(x0: Double, x1: Double, y: Double, r0: Double, r1: Double, rgb: Int, sides: Int = 12) = Corner(d, 0.0, 0.0).let { u ->
+            b.prism(ObstaclePart.Wheel.ring(Corner(cx + d * x0, g + y, cz), u, r0, sides), ObstaclePart.Wheel.ring(Corner(cx + d * x1, g + y, cz), u, r1, sides), rgb) }
+        // the round plinth
         b.skin(Surface.ASHLAR, Surface.ASHLAR, 0x5A5248)
-        for ((w, h) in listOf(0.97 to 0.42, 0.72 to 0.72, 0.42 to 0.97)) b.box(cx - w, cx + w, g, g + 0.12, cz - h, cz + h, 0x4A4238)
+        Corner(0.0, 1.0, 0.0).let { u -> b.prism(ObstaclePart.Wheel.ring(Corner(cx, g, cz), u, 0.98, 16), ObstaclePart.Wheel.ring(Corner(cx, g + 0.12, cz), u, 0.94, 16), 0x4A4238) }
         b.skin(Surface.PLANKS, Surface.PLANKS, 0x5E4428)
         for (s in listOf(-1.0, 1.0)) {
-            part(-0.6, 0.45, 0.1, 0.72, s * 0.34, 0.08, wood)          // the carriage's cheeks
-            part(-0.2, 0.3, 0.1, 0.62, s * 0.5, 0.07, 0x5E4428)        // and its wheels
+            // the carriage's cheeks, stepped down to the tail, and its wheels
+            fun cheek(z: Double) = listOf(-0.72 to 0.12, 0.4 to 0.12, 0.46 to 0.6, 0.3 to 0.72, 0.0 to 0.72, -0.72 to 0.3).map { (x, y) -> Corner(cx + d * x, g + y, cz + z) }
+            b.prism(cheek(s * 0.27), cheek(s * 0.39), wood)
+            b.wheel(ObstaclePart.Wheel(cx + d * 0.16, g + 0.42, cz + s * 0.5, 0.0, 0.0, s, 0.3, 0.12, 0, 0, true), 0x3A2A1E, 0x5E4428)
         }
         b.skin(Surface.METAL, Surface.METAL, 0x4A4A3A)
-        part(-0.65, 0.8, GUN_MUZZLE - 0.2, GUN_TOP - 0.02, 0.0, 0.2, bronze)
-        part(-0.3, -0.18, GUN_MUZZLE - 0.22, GUN_TOP - 0.01, 0.0, 0.23, brass)
-        part(0.76, 0.95, GUN_MUZZLE - 0.24, GUN_TOP, 0.0, 0.25, brass)
-        part(-0.82, -0.65, GUN_MUZZLE - 0.08, GUN_MUZZLE + 0.08, 0.0, 0.08, bronze)
+        val axis = GUN_MUZZLE
+        bar(-0.66, -0.2, axis, 0.2, 0.19, bronze); bar(-0.2, 0.78, axis, 0.18, 0.15, bronze)
+        for (x in listOf(-0.62, -0.24, 0.2)) bar(x, x + 0.07, axis, 0.208, 0.208, brass)
+        bar(0.76, 0.92, axis, 0.17, GUN_TOP - axis, brass); bar(0.92, 0.95, axis, GUN_TOP - axis, 0.19, brass); bar(0.95, 0.955, axis, 0.1, 0.1, 0x17120F, 8)
+        bar(-0.72, -0.66, axis, 0.08, 0.2, bronze); bar(-0.84, -0.72, axis, 0.08, 0.06, bronze, 8)
     }
 
     /**
@@ -1320,6 +1378,7 @@ object TableMeshes {
         fun shape(vararg rgb: Int) { for (k in board.obstacleShapes.of(p)) when (k) {
             is ObstaclePart.Slab -> b.slab(k, rgb[k.n]); is ObstaclePart.Drum -> b.drum(k.x, k.z, k.r, k.y0, k.y1, rgb[k.n])
             is ObstaclePart.Barrel -> b.barrel(V3(k.x, k.y, k.z), if (k.upright) TableCamera.UP else V3(k.ax, 0.0, k.az), k.len, k.r, rgb[k.n], bothEnds = !k.upright)
+            is ObstaclePart.Prism -> b.prism(k.near, k.far, rgb[k.n], k.bare); is ObstaclePart.Wheel -> b.wheel(k, rgb[k.n], rgb[k.hub])
             is ObstaclePart.Trunk -> trunk(b, k); is ObstaclePart.Wall -> error("a ruin's")
         } }
         when (look) {

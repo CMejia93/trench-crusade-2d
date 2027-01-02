@@ -232,14 +232,15 @@ class EyeSeesTest {
         assertTrue(wrong.isEmpty(), wrong.sorted().joinToString("\n"))
     }
 
-    /** SIM-69: the same for the wrecks and the other pieces of the collection that are one thing on several cells. */
+    /** SIM-69: the same for the wrecks and the other pieces of the collection that are one thing on several cells. APP-299: the spoked wheels of a gun and a cart hide the gaps between their spokes too. */
     @Test fun `p15 a wreck hides what its picture hides`() {
         val looks = HashSet<Look>(); val wrong = ArrayList<String>()
         for (piece in PieceCatalog.entries.map { it.first.piece }.distinctBy { it.name }) for (turn in 0..3) {
             val b = runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)))) }.getOrNull() ?: continue
             val cells = b.obstacleShapes.wholes.filter { !it.look.standable }.onEach { looks += it.look }.flatMap { it.cells }; if (cells.isEmpty()) continue
             val (airy, trim) = compare(b, cells, 300)
-            if (airy > 3 || trim > 15) wrong += "${piece.name}, turned $turn: $airy of 300 lines stopped by air, $trim pass through the picture"
+            val spoked = cells.any { b.lookAt(it) == Look.GUN || b.lookAt(it) == Look.CART }
+            if (airy > (if (spoked) 12 else 3) || trim > 15) wrong += "${piece.name}, turned $turn: $airy of 300 lines stopped by air, $trim pass through the picture"
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n")); assertEquals(emptySet(), setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER, Look.CART, Look.BEAMS) - looks)
     }

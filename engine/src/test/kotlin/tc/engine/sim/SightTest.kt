@@ -472,4 +472,16 @@ class SightTest {
         val shut = game(b, Triple(0, "azeb-skirmisher", door.step(-2, -4)), Triple(1, "azeb-skirmisher", door.step(-2, 4)))
         assertFalse(shut.sees(shut.models[0], shut.models[1])); assertFalse(shut.partsHide(shut.models[0], shut.models[1]), "the wall hides it")
     }
+
+    /** APP-299 (Rulebook p.15, "Line of Sight"): one sees between the bare hoops of a burnt-out transport, slantwise over its bed too, and not through its cab or its bonnet. */
+    @Test
+    fun `p15 a transport is seen through between its hoops and not through its cab`() {
+        val p = PieceCatalog.entry("wrecked-transport")!!.piece()!!
+        val b = Maps.board(MapLayout("p", "P", 15, 12, listOf(Placement(p, 5, 5, single = true)), zone = 0))
+        // along it from its middle and across it, at a height
+        fun seen(a0: Double, c0: Double, a1: Double, c1: Double, h: Double) = Sight.blocker(b, 7.5 + a0, 6 + c0, h, 7.5 + a1, 6 + c1, h) < 0
+        assertTrue(seen(-1.0, -4.0, -1.0, 4.0, 1.6), "straight across"); assertTrue(seen(-3.4, -1.8, -0.2, 1.4, 1.55), "slantwise, past two hoops")
+        assertTrue(!seen(-1.0, -4.0, -1.0, 4.0, 1.1), "its boards"); assertTrue(!seen(0.9, -4.0, 0.9, 4.0, 1.0), "its doors"); assertTrue(!seen(1.8, -4.0, 1.8, 4.0, 0.8), "its bonnet")
+        assertTrue(!seen(4.0, 0.4, -4.0, 0.4, 1.35), "the back wall of its cab")
+    }
 }

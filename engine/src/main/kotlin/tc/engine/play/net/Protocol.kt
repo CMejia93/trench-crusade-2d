@@ -104,8 +104,9 @@ import tc.engine.sim.Warband
  * 47 (APP-270): [tc.engine.sim.Command.CHARGE]; Hegemon's Will is ordered with a bare word and asks whose Infection Marker comes off. A match saved with 46 still opens; one with a
  * commanded Move may not.
  * 48 (APP-290): [tc.engine.sim.Motion.Special.failed]. A match saved with 47 still opens.
+ * 49 (APP-299): the wrecks and guns have another shape, which is what blocks sight: both players' apps must see alike. A match saved with 48 still opens; one with a shot past such a piece may not.
  */
-const val PROTOCOL = 48
+const val PROTOCOL = 49
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

@@ -578,6 +578,8 @@ class TableViewTest {
         is WholePiece.Slab -> { val l = kotlin.math.hypot(p.x1 - p.x0, p.z1 - p.z0); val ox = (p.z1 - p.z0) / l * p.thick / 2; val oz = (p.x0 - p.x1) / l * p.thick / 2
             listOf(p.x0 + ox to p.z0 + oz, p.x0 - ox to p.z0 - oz, p.x1 + ox to p.z1 + oz, p.x1 - ox to p.z1 - oz) }
         is WholePiece.Drum -> listOf(p.x - p.r to p.z, p.x + p.r to p.z, p.x to p.z - p.r, p.x to p.z + p.r)
+        is WholePiece.Prism -> (p.near + p.far).map { it.x to it.z }
+        is WholePiece.Wheel -> (p.hull.near + p.hull.far).map { it.x to it.z }
     }
 
     @Test
@@ -588,7 +590,7 @@ class TableViewTest {
             for (p in w.parts) {
                 if (!w.onPlinth) assertTrue(p.top <= high + 1e-9, "$id turned $t: a part reaches ${p.top}, over $high")
                 // a wheel that came off may lie beside the piece
-                if (p is WholePiece.Drum && p.y0 == b.groundAt(w.cells.first()).toDouble()) continue
+                if (p is WholePiece.Wheel && p.of.ay > 0.9 && p.hull.low < b.groundAt(w.cells.first()) + 0.05) continue
                 for ((x, z) in outline(p)) assertTrue(w.cells.any { x in it.x - 1e-6..it.x + 1 + 1e-6 && z in it.y - 1e-6..it.y + 1 + 1e-6 }, "$id turned $t: a part reaches $x, $z")
             }
             if (!w.onPlinth) assertEquals(high, w.parts.maxOf { it.top }, 0.01, "$id turned $t is drawn at its height")
@@ -648,8 +650,8 @@ class TableViewTest {
         val ns = TerrainPieces.wreckedTank().turned(1).let { p -> Piece(p.name, p.w, p.h, p.cells, kind = p.kind) }
         val b = Maps.board(MapLayout("p", "P", 8, 8, listOf(Placement(ns, 2, 2, single = true)), zone = 0))
         assertEquals(0, b.features.single().turn)
-        val hull = WholePiece.of(b).single().parts.first() as WholePiece.Box
-        assertTrue(hull.z1 - hull.z0 > 3 && hull.x1 - hull.x0 < 1, "its tracks run down the table")
+        val hull = WholePiece.of(b).single().parts.first() as WholePiece.Prism
+        assertTrue(hull.maxZ - hull.minZ > 3 && hull.maxX - hull.minX < 1, "its tracks run down the table")
     }
 
     @Test
