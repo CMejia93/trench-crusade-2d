@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-312, BUILDER-37, SIM-73, RULES-46, MOVE-31, SCENARIOS-46, BUILD-46, TEST-31, DOCS-19.
+Next free: APP-313, BUILDER-37, SIM-73, RULES-46, MOVE-31, SCENARIOS-46, BUILD-46, TEST-31, DOCS-19.
 
 ## Findings
 - **APP-305** (phone checks on the emulator, 0.2.1401, 2027-01-02; APP-161): in Pass and play, when the turn passes, sometimes no unit is selected, and ▶ Activate looks lit but does nothing until you tap a unit (seen in Turn 1 with five units left). Likely cause, read and not run: `GameScreen.kt` picks the nearest unit only when `CameraFocus.moves(prompt, before, passed)` says so, and `activatePreviewed()` does nothing while `previewId` is null. Either always pick one or grey the button out.
