@@ -41,7 +41,7 @@ class TableViewTest {
         for (i in changed) assertTrue(hot.colors[i] < cold.colors[i], "colour $i")
         // every changed vertex is one of the cannon's: over the battery's cells and above the ground
         for (i in changed.map { it / 4 }.toSet()) {
-            assertTrue(cold.positions[i * 3] in 0.9f..3.1f && cold.positions[i * 3 + 2] in 0.9f..3.1f, "vertex $i is away from the gun")
+            assertTrue(cold.positions[i * 3] in 0.6f..3.4f && cold.positions[i * 3 + 2] in 0.9f..3.1f, "vertex $i is away from the gun")
         }
     }
 
@@ -358,10 +358,10 @@ class TableViewTest {
         for (p in cells) { assertEquals(TableMeshes.GUN_TOP, TableMeshes.drawnTop(b, p)); assertEquals(TableMeshes.GUN_TOP, TableMeshes.solidTop(b, p)) }
         val pts = raised(TableMeshes.build(b)).flatMap { it.first }
         assertEquals(TableMeshes.GUN_TOP, pts.maxOf { it.y }, 1e-6)
-        assertTrue(pts.all { it.x in 3.0..5.0 && it.z in 3.0..5.0 }, "inside its base")
-        fun brass(m: TableMesh) = (0 until m.vertexCount).filter { m.positions[it * 3 + 1] > 0.99f }.map { m.positions[it * 3] }
-        assertTrue(brass(TableMeshes.build(b)).any { it > 4.9f } && brass(TableMeshes.build(b)).none { it < 3.5f }, "on the left half it points right")
-        assertTrue(brass(TableMeshes.build(flat(6, 8).withPieces(cells, gun = true))).any { it < 3.1f }, "and on the right half left")
+        assertTrue(pts.all { it.z in 3.0..5.0 && it.x in 2.8..5.4 && (it.y > 0.6 || it.x in 3.0..5.0) }, "inside its base, but for the barrel over it (APP-299)")
+        fun brass(m: TableMesh) = (0 until m.vertexCount).filter { m.positions[it * 3 + 1] > 1.55f }.map { m.positions[it * 3] }
+        assertTrue(brass(TableMeshes.build(b)).any { it > 5.1f } && brass(TableMeshes.build(b)).none { it < 3.5f }, "on the left half it points right")
+        assertTrue(brass(TableMeshes.build(flat(6, 8).withPieces(cells, gun = true))).any { it < 2.9f }, "and on the right half left")
         // two guns side by side are two cannons, a push or a burnt cell keeps them, and an altar stays a block
         val two = flat(10, 8).withPieces(cells, gun = true).withPieces(cells.map { Pos(it.x + 2, it.y - 1) }.toSet(), gun = true)
         assertEquals(2 * TableMeshes.build(b).triangleCount - TableMeshes.build(flat(10, 8)).triangleCount, TableMeshes.build(two).triangleCount)
@@ -589,9 +589,9 @@ class TableViewTest {
             val high = w.cells.maxOf { b.heightAt(it) }.toDouble()
             for (p in w.parts) {
                 if (!w.onPlinth) assertTrue(p.top <= high + 1e-9, "$id turned $t: a part reaches ${p.top}, over $high")
-                // a wheel that came off may lie beside the piece
-                if (p is WholePiece.Wheel && p.of.ay > 0.9 && p.hull.low < b.groundAt(w.cells.first()) + 0.05) continue
-                for ((x, z) in outline(p)) assertTrue(w.cells.any { x in it.x - 1e-6..it.x + 1 + 1e-6 && z in it.y - 1e-6..it.y + 1 + 1e-6 }, "$id turned $t: a part reaches $x, $z")
+                // what came off it lies beside the piece, low, and is drawn only (its solid parts: PieceShapeTest)
+                val out = if (p.top < b.groundAt(w.cells.first()) + 0.8) 1.6 else if (id == "gun-deck") 0.9 else 0.15
+                for ((x, z) in outline(p)) assertTrue(w.cells.any { x in it.x - out - 1e-6..it.x + 1 + out + 1e-6 && z in it.y - out - 1e-6..it.y + 1 + out + 1e-6 }, "$id turned $t: a part reaches $x, $z")
             }
             if (!w.onPlinth) assertEquals(high, w.parts.maxOf { it.top }, 0.01, "$id turned $t is drawn at its height")
         }
@@ -601,7 +601,7 @@ class TableViewTest {
     fun aPieceTurnedHalfWayRoundIsItsOwnMirrorImage() {
         for (id in wholes) for (t in 0..1) {
             val a = alone(id, t); val c = alone(id, t + 2)
-            fun shape(b: Board, turned: Boolean) = WholePiece.of(b).single().parts.map { p -> outline(p).map { (x, z) -> (if (turned) b.width - x to b.height - z else x to z).let { (u, v) -> Math.round(u * 1000) to Math.round(v * 1000) } }.toSet() to Math.round(p.top * 1000) }
+            fun shape(b: Board, turned: Boolean) = WholePiece.of(b).single().parts.map { p -> outline(p).map { (x, z) -> (if (turned) b.width - x to b.height - z else x to z).let { (u, v) -> Math.round(u * 1000 + 0.01) to Math.round(v * 1000 + 0.01) } }.toSet() to Math.round(p.top * 1000) }
             assertEquals(shape(a, true), shape(c, false), "$id turned $t"); assertTrue(shape(a, false) != shape(c, false), "$id turned $t looks the same from both sides")
         }
         assertTrue(!TableMeshes.build(alone("wrecked-tank", 0)).positions.contentEquals(TableMeshes.build(alone("wrecked-tank", 2)).positions))
@@ -611,7 +611,7 @@ class TableViewTest {
     fun aWreckIsFlatOnTopOverEachOfItsCells() {
         for (t in 0..3) {
             val b = alone("wreck", t); val cells = WholePiece.of(b).single().cells
-            assertEquals(5, cells.size)
+            assertEquals(6, cells.size)
             val tops = raised(TableMeshes.build(b)).filter { (c, n) -> n.y > 0.995 && c.all { abs(it.y - 3.0) < 1e-6 } }.map { it.first }
             for (p in cells) for ((dx, dz) in listOf(0.2 to 0.3, 0.5 to 0.5, 0.8 to 0.6)) assertTrue(tops.any { over(it, p.x + dx, p.y + dz) }, "turned $t: a hole at $p")
         }

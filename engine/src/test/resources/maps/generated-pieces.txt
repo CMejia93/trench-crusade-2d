@@ -28,7 +28,7 @@ angels-rest
   cov-8 Crates 3x1 at 17,35
   cov-9 Crates 2x1 at 16,28
   cov-10 Crate stack 2x2 at 20,12
-  deck-12 Bridge 2x1 at 22,4
+  deck-12 Bridge 2x1 at 24,4
 four-towers
   obj-0 Ruined hall 8x6 at 14,15
   obj-1 Ruined building 9x7 at 10,2
@@ -41,7 +41,7 @@ four-towers
   maj-6 Scaffold tower 4x4 at 19,22
   cov-7 Wall fragment 1x4 at 20,4
   cov-8 Hedge 1x5 at 23,15
-  deck-10 Bridge 2x2 at 17,23
+  deck-10 Bridge 1x2 at 12,11
 buried-sap
   obj-0 Ruined hall 8x6 at 14,15
   obj-1 Sandbag ring 5x5 at 11,3

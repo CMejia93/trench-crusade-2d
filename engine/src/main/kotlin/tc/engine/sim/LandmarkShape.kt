@@ -109,6 +109,8 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
                         Dress.FOUNTAIN -> made(BASIN) { fountain() }
                         Dress.CROSS -> made(STEP) { cross() }
                         Dress.SHRINE -> made(STEP) { shrine() }
+                        Dress.SILO -> made(STEP) { silos() }
+                        Dress.BLAST_FURNACE -> made(STEP) { blastFurnace() }
                         else -> LandmarkShape(walls, q, PLAIN, emptyList())
                     }
                 }
@@ -128,6 +130,21 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
             box(-1.1, 1.1, y, y + 1.6, -1.1, 1.1, red); box(-0.95, 0.95, y + 1.6, y + 4.0, -0.95, 0.95, red)
             // its broken rim
             box(-0.95, 0.95, y + 4.0, y + 4.7, -0.95, -0.62, red); box(-0.95, -0.62, y + 4.0, y + 5.5, -0.95, 0.35, red); box(0.62, 0.95, y + 4.0, y + 4.35, -0.95, 0.5, red); box(-0.95, -0.3, y + 4.0, y + 4.4, 0.62, 0.95, red)
+        }
+
+        /** APP-299: a silo for each 3" of its length: a hopper on four legs, its drum and its cap. */
+        fun silos() {
+            for (m in if (len > 2) listOf(-1.5, 1.5) else listOf(0.0)) {
+                for (s in listOf(-1.0, 1.0)) for (e in listOf(-1.0, 1.0)) box(m + e * 0.9 - 0.1, m + e * 0.9 + 0.1, STEP, 2.3, s * 0.9 - 0.1, s * 0.9 + 0.1, Tone.OAK)
+                parts += Round(m, 0.0, 0.42, 0.95, 1.3, Tone.DARK); parts += Round(m, 0.0, 0.85, 1.3, 1.75, Tone.DARK); parts += Round(m, 0.0, 1.2, 1.75, 2.2, Tone.DARK)
+                parts += Round(m, 0.0, 1.34, 2.2, if (m > 0) 5.4 else 6.2, Tone.PALE)
+            }
+        }
+
+        /** APP-299: a blast furnace: the hearth, the stack that narrows upward, its throat, and the pipe that comes down from it. */
+        fun blastFurnace() {
+            drum(1.75, STEP, 1.5, Tone.DARK); drum(1.35, 1.5, 2.4, Tone.PALE); drum(1.55, 2.4, 3.2, Tone.PALE); drum(1.3, 3.2, 4.4, Tone.PALE); drum(1.05, 4.4, 5.6, Tone.PALE); drum(1.25, 5.6, 5.85, Tone.DARK); drum(0.6, 5.85, 6.9, Tone.DARK)
+            parts += Block(-0.2, 0.2, 0.4, 1.8, 6.5, 2.6, 6.95, 3.05, Tone.OAK); box(-0.24, 0.24, STEP, 2.9, 1.56, 1.96, Tone.OAK)
         }
 
         fun fountain() {

@@ -240,7 +240,9 @@ class EyeSeesTest {
             val cells = b.obstacleShapes.wholes.filter { !it.look.standable }.onEach { looks += it.look }.flatMap { it.cells }; if (cells.isEmpty()) continue
             val (airy, trim) = compare(b, cells, 300)
             val spoked = cells.any { b.lookAt(it) == Look.GUN || b.lookAt(it) == Look.CART }
-            if (airy > (if (spoked) 12 else 3) || trim > 15) wrong += "${piece.name}, turned $turn: $airy of 300 lines stopped by air, $trim pass through the picture"
+            val great = cells.any { b.featureAt(it)?.dress.let { d -> d == tc.engine.sim.Dress.GREAT_GUN || d == tc.engine.sim.Dress.GREAT_GUN_PIT } }          // a wheel of it lies beside it, drawn only
+            val engine = cells.any { b.featureAt(it)?.dress == tc.engine.sim.Dress.ENGINE }          // its flywheel
+            if (airy > (if (engine) 20 else if (spoked) 12 else 3) || trim > (if (great) 24 else 15)) wrong += "${piece.name}, turned $turn: $airy of 300 lines stopped by air, $trim pass through the picture"
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n")); assertEquals(emptySet(), setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER, Look.CART, Look.BEAMS) - looks)
     }
@@ -281,7 +283,7 @@ class EyeSeesTest {
     /** SIM-70: the same for the solid parts of every piece that has some ([tc.engine.sim.SolidParts]): lines through each of them. */
     @Test fun `p15 a solid part of terrain hides what its picture hides`() {
         val kinds = HashSet<SolidPart.Kind>(); val wrong = ArrayList<String>()
-        fun check(what: String, b: Board, only: Set<SolidPart.Kind>? = null) {
+        fun check(what: String, b: Board, only: Set<SolidPart.Kind>? = null, rails: Boolean = false) {
             val parts = b.solidParts?.all?.filter { only == null || it.kind in only } ?: return
             val table = Drawn(TableMeshes.build(b), b.width, b.height); val rnd = Random(3); var airy = 0; var trim = 0; val n = 200
             repeat(n) { k ->
@@ -292,12 +294,12 @@ class EyeSeesTest {
                 val rules = Sight.blocker(b, a.x, a.z, a.y, e.x, e.z, e.y) < 0; val picture = table.clear(a, e)
                 if (!rules && picture && Sight.blocker(b, a.x, a.z, a.y, e.x, e.z, e.y, parts = false) < 0) airy++; if (rules && !picture) trim++
             }
-            if (airy > 0 || trim > n / 20) wrong += "$what: $airy of $n lines stopped by air, $trim pass through the picture"
+            if (airy > 0 || trim > n / (if (rails) 10 else 20)) wrong += "$what: $airy of $n lines stopped by air, $trim pass through the picture"
         }
         // a barge lies in a canal, and has no place on a bare table
         check("the docks' barge", Maps.board(Maps.all.first { it.id == "canal-docks" }), setOf(SolidPart.Kind.HULL))
         for (piece in PieceCatalog.entries.map { it.first.piece }.distinctBy { it.name }) for (setting in if (piece.dress == null) listOf(Setting.PLAIN, Setting.FOREST, Setting.GARDEN, Setting.RAILYARD) else listOf(Setting.RAILYARD)) for (turn in 0..3)
-            runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)), setting = setting)) }.getOrNull()?.let { check("${piece.name} on $setting, turned $turn", it) }
+            runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)), setting = setting)) }.getOrNull()?.let { check("${piece.name} on $setting, turned $turn", it, rails = piece.dress == tc.engine.sim.Dress.WALKWAY) }          // its rails are drawn only
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n")); assertEquals(emptySet(), SolidPart.Kind.entries.toSet() - kinds)
     }
 }

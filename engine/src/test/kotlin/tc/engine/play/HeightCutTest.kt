@@ -211,7 +211,7 @@ class HeightCutTest {
                 assertTrue(caps.all { t -> t.all { abs(it.y - c) < 0.02 } }, "${l.id} at $c: a face off the slice")
                 val marked = HashSet<Pos>()
                 for (t in caps) for (z in t.minOf { it.z }.toInt()..t.maxOf { it.z }.toInt()) for (x in t.minOf { it.x }.toInt()..t.maxOf { it.x }.toInt()) marked += Pos(x, z)
-                val bare = (0 until b.height).flatMap { y -> (0 until b.width).map { x -> Pos(x, y) } }.filter { cut.isCut(b, it) && it !in marked }
+                val bare = (0 until b.height).flatMap { y -> (0 until b.width).map { x -> Pos(x, y) } }.filter { cut.isCut(b, it) && it !in marked && b.lookAt(it) != Look.WAGON }          // a wagon on its side is hollow (APP-299): a cut shows what lies in it
                     .let { l -> if (l.isEmpty()) l else (faces(ground) + faces(decks)).let { all -> l.filter { p -> drawnTop(all, p) > c + 0.05 } } }   // parts of a tank are drawn lower than its cells are
                 bare.mapTo(open) { p -> "${l.id} at $c: $p ${b.lookAt(p)} ${b.groundAt(p)}+${b.obstacleAt(p)} ${b.featureAt(p)?.name} ${drawnTop(faces(ground), p)}" }
             }

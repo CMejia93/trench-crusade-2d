@@ -23,6 +23,8 @@ class PieceMeshDump {
             val b = runCatching { Maps.board(MapLayout("p", "P", p.w + 2, p.h + 2, listOf(Placement(p, 1, 1, single = true)), zone = 0)) }.getOrNull() ?: continue
             write(e.id, TableMeshes.build(b))
         }
+        // one size of a piece: "silo:6x3"
+        for (i in ids.orEmpty()) if (':' in i) { val p = PieceCatalog.entry(i.substringBefore(':'))!!.piece(i.substringAfter(':'))!!; write(i.replace(':', '-'), TableMeshes.build(Maps.board(MapLayout("p", "P", p.w + 2, p.h + 2, listOf(Placement(p, 1, 1, single = true)), zone = 0)))) }
         if (ids == null || "battery" in ids) write("battery", TableMeshes.build(tc.engine.sim.Board(4, 4, List(16) { tc.engine.sim.Terrain.OPEN }, List(16) { 0 }, guns = setOf(1, 2).flatMap { x -> listOf(tc.engine.sim.Pos(x, 1), tc.engine.sim.Pos(x, 2)) }.toSet())))
     }
 }

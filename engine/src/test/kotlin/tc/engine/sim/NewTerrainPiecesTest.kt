@@ -118,4 +118,35 @@ class NewTerrainPiecesTest {
         assertTrue(gun.hasLos(Pos(7, 3), Pos(7, 12)), "a field gun's 2\" shield is cover, not a sight blocker")
         assertTrue(TerrainPieces.supplyDump().cells.values.all { it.t == Terrain.COVER })
     }
+
+    private fun alone(p: Piece): Board = Maps.board(MapLayout("p", "P", p.w + 6, p.h + 6, listOf(Placement(p, 3, 3, single = true)), zone = 0))
+
+    /** APP-299: what came off a wreck is drawn beside it and is no terrain: its cells are open ground. A broken cart is 1" high. */
+    @Test fun whatLiesBesideAWreckIsDrawnOnly() {
+        for (p in listOf(TerrainPieces.wreckedCart(), TerrainPieces.wreckedTank(), TerrainPieces.lightTank(), TerrainPieces.wagonOfStores(), TerrainPieces.wreckedGreatGun())) {
+            val b = alone(p); val w = b.obstacleShapes.wholes.single()
+            val beside = w.trim.filterIsInstance<ObstaclePart.Prism>().flatMap { it.near }.map { Pos(kotlin.math.floor(it.x).toInt(), kotlin.math.floor(it.z).toInt()) }.filter { it !in w.cells }.toSet()
+            assertTrue(beside.isNotEmpty(), p.name)
+            for (c in beside) { assertEquals(0, b.obstacleAt(c), "${p.name} at $c"); assertEquals(Terrain.OPEN, b.at(c)); assertEquals(null, b.obstacleShapes.at(c)) }
+        }
+        assertEquals(1, TerrainPieces.wreckedCart().let { p -> alone(p).let { b -> b.obstacleShapes.wholes.single().cells.maxOf { b.obstacleAt(it) } } })
+    }
+
+    /** APP-299: the gun of a gun deck stands in the middle of its front between sandbags, and a 6" deck keeps 3" x 3" clear behind it for a 60mm base. */
+    @Test fun aGunDeckHasItsGunInTheMiddleOfItsFront() {
+        for (w in 5..8) for (d in 3..6) {
+            val b = alone(TerrainPieces.gunDeck(w, d)); val at = b.features.single().cells
+            val gun = at.filter { b.lookAt(it) == Look.GUN }; val front = at.maxOf { it.x }
+            assertTrue(gun.all { it.x == front }, "$w x $d"); assertEquals(at.minOf { it.y } + at.maxOf { it.y }, gun.minOf { it.y } + gun.maxOf { it.y }, "$w x $d")
+            for (c in at.filter { it.x == front && it !in gun }) assertEquals(Look.SANDBAGS, b.lookAt(c), "$w x $d")
+            if (w >= 6) assertTrue(at.any { c -> (0..2).all { i -> (0..2).all { j -> Pos(c.x + i, c.y + j).let { it in at && b.groundAt(it) == 3 && b.obstacleAt(it) == 0 } } } }, "$w x $d")
+        }
+    }
+
+    /** APP-299: an empty corner among the cells of a siege gun blocks no sight (Rulebook p.15). */
+    @Test fun anEmptyCornerOfALargePieceBlocksNoSight() {
+        val b = alone(TerrainPieces.wreckedGreatGun()); val w = b.obstacleShapes.wholes.single()
+        val empty = w.cells.filter { b.obstacleShapes.at(it)!!.blocks.isEmpty() }
+        assertTrue(empty.isNotEmpty()); for (c in empty) assertTrue(Sight.blocker(b, c.x + 0.1, c.y + 0.1, 0.5, c.x + 0.9, c.y + 0.9, 0.5) < 0, "$c")
+    }
 }

@@ -118,6 +118,18 @@ class WholePiece private constructor(
             val w = ObstaclePart.Wheel(x(a, c), this.y + y, z(a, c), x(0.0, side) - cx, 0.0, z(0.0, side) - cz, r, wide, 0, 0, false); parts += Wheel(w, rgb, hub)
         }
 
+        /** APP-299: a round bar from one point (along, up, across) to another, [r0] and [r1] in radius at its ends. */
+        fun rod(a0: Double, y0: Double, c0: Double, a1: Double, y1: Double, c1: Double, r0: Double, r1: Double, rgb: Int, sides: Int = 12) {
+            val p = Corner(x(a0, c0), y + y0, z(a0, c0)); val q = Corner(x(a1, c1), y + y1, z(a1, c1)); val l = kotlin.math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) + (q.z - p.z) * (q.z - p.z))
+            val u = Corner((q.x - p.x) / l, (q.y - p.y) / l, (q.z - p.z) / l)
+            parts += Prism(ObstaclePart.Wheel.ring(p, u, r0, sides), ObstaclePart.Wheel.ring(q, u, r1, sides), rgb)
+        }
+        /** APP-299: as [solids], its drums with [sides] sides and rounded caps. */
+        fun rounds(shape: LandmarkShape?, sides: Int, rgb: (LandmarkShape.Tone) -> Int) {
+            for (p in shape?.parts.orEmpty()) if (p is LandmarkShape.Round) { val c = rgb(p.tone); val r = p.r
+                rod(p.a, p.y0, p.c, p.a, p.y1, p.c, r, r, c, sides); rod(p.a, p.y1, p.c, p.a, p.y1 + r * 0.2, p.c, r, r * 0.6, c, sides); rod(p.a, p.y1 + r * 0.2, p.c, p.a, p.y1 + r * 0.3, p.c, r * 0.6, r * 0.12, c, sides) }
+        }
+
         fun piece(cells: List<Pos>, surface: Surface, plain: Int, onPlinth: Boolean = false) = WholePiece(cells, surface, plain, q % 2 == 1, onPlinth, parts)
     }
 
@@ -127,19 +139,21 @@ class WholePiece private constructor(
         /** SIM-69: the colours of the parts of a piece ([ObstaclePart.n]), whose shape is [tc.engine.sim.ObstacleShapes]'. */
         private fun colours(look: Look, dress: Dress?): List<Int> = when (look) {
             // red boards, the dark frame, rust, the dark inside, the roof, bare boards, the faces of its wheels
-            Look.WAGON -> listOf(0x6E3828, 0x2A2522, 0x54402F, 0x17120F, 0x5E5044, 0x7A4A34, 0x3E3630)
-            Look.BOILER -> listOf(0x4A4A3A, 0x5C402C, 0x3A3630, 0x17120F, 0x4E4438, 0x3A2E26)
-            // steel, rust, tracks, black, pale steel
-            Look.TANK -> listOf(0x4E5040, 0x5A3E2A, 0x2A2723, 0x1A1715, 0x66644E)
+            Look.WAGON -> listOf(0x6E3828, 0x2A2522, 0x54402F, 0x17120F, 0x5E5044, 0x7A4A34, 0x3E3630, 0xA07A38, 0x4A5236, 0x86683E, 0x8A7A5A, 0x66645A)
+            Look.BOILER -> if (dress == Dress.FURNACE || dress == Dress.ENGINE || dress == Dress.PIPES) wreck(0x4E4A40, 0x46523E) else listOf(0x4A4A3A, 0x5C402C, 0x3A3630, 0x17120F, 0x4E4438, 0x3A2E26)
+            Look.TANK -> wreck(if (dress == Dress.LIGHT_TANK) 0x5A5840 else if (dress == Dress.HEAVY_TANK) 0x45484A else 0x4E5040, if (dress == Dress.TANK_HUNTER) 0x565A3C else 0x4A5236)
             // the scorched cab, rust, tyres, black, boards, the wheels' faces, iron
-            Look.TRUCK -> listOf(0x46382E, 0x6A4430, 0x1E1C1A, 0x1C1815, 0x5E4A34, 0x54463A, 0x4A443A)
+            Look.TRUCK -> if (dress == Dress.LORRY) wreck(0x4E5040, 0x4E5638) else listOf(0x46382E, 0x6A4430, 0x1E1C1A, 0x1C1815, 0x5E4A34, 0x54463A, 0x4A443A)
             Look.BEAMS -> listOf(0x3A2A1E, 0x4A3424, 0x5A402A)
-            Look.CART -> listOf(0x6A4C2C, 0x3A2A1E, 0x80603A, 0x2E2620)
-            // the hull, rust, its top and plates, black, ribs
-            Look.WRECK -> listOf(0x342A24, 0x6A4430, 0x4A3A30, 0x1E1C1A, 0x5A4A3E)
-            // iron, wood, the barrel or the rims, dark, the spokes or the barrel
-            else -> if (dress == Dress.GUN_PIT) listOf(0x4E4E3E, 0x5A4028, 0x3A2E24, 0x34302A, 0x5E5A4C, 0x6A4E34) else listOf(0x4E4A40, 0x5A4028, 0x6A5A40, 0x2E2620, 0x5E4630)
+            Look.CART -> listOf(0x6A4C2C, 0x3A2A1E, 0x80603A, 0x2E2620, 0x8A7A5A)
+            Look.WRECK -> wreck(0x4E4A40, 0x4E5A3E)
+            // iron, wood, the barrel or the rims, dark, the spokes or the barrel; the other guns as a wreck
+            else -> if (dress != null && dress != Dress.GUN_PIT && dress in GUNS) wreck(0x55524A, 0x565A3C) else if (dress == Dress.GUN_PIT) listOf(0x4E4E3E, 0x5A4028, 0x3A2E24, 0x34302A, 0x5E5A4C, 0x6A4E34) else listOf(0x4E4A40, 0x5A4028, 0x6A5A40, 0x2E2620, 0x5E4630)
         }
+
+        /** APP-299: the tones of [tc.engine.sim.WreckShapes]: [steel], rust, rubber and tracks, black, pale metal, wood, brass, canvas, the piece's own [paint], embers, brick. */
+        private fun wreck(steel: Int, paint: Int) = listOf(steel, 0x6A4430, 0x2A2723, 0x1A1715, 0x6E6A5C, 0x6E5236, 0xA07A38, 0x857654, paint, 0xE0702A, 0x7A4634)
+        private val GUNS = setOf(Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT, Dress.GUN_DECK, Dress.STONEWORK)
 
         // the last table worked out: the views ask again for the same board each time they are drawn
         private var last: Pair<Board, List<WholePiece>>? = null
@@ -177,7 +191,7 @@ class WholePiece private constructor(
 
         /** SCENARIOS-20: what is added to the cells of a piece with a [Dress], by what it is made of. What stands out of them blocks sight and is taken from [SolidParts] (SIM-70); the rest is looks only. A crane's arm and a mill's sails stop nobody. */
         private fun dressed(board: Board, f: TerrainFeature): List<WholePiece> {
-            val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE || f.dress == Dress.WAGON }.map { it.flat }.ifEmpty { return emptyList() }
+            val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE || f.dress == Dress.WAGON || f.dress == Dress.WALKWAY }.map { it.flat }.ifEmpty { return emptyList() }
             val out = ArrayList<WholePiece>()
             val shape = shapeOf(board, f); val ground = board.groundAt(cells.first()).toDouble()
             fun made(of: Surface, plain: Int, y: Double = 0.0, draw: Pen.() -> Unit) { out += Pen(cells, f.turn, y).also(draw).piece(cells, of, plain, onPlinth = true) }
@@ -330,6 +344,41 @@ class WholePiece private constructor(
                         drum(0.0, 0.0, 0.31, 0.72, 0.82, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E)
                     }
                 }
+                // APP-299: two silos or one, of riveted plates; a pipe and a ladder up each
+                Dress.SILO -> made(Surface.METAL, 0x4A4A3A, ground) {
+                    val iron = 0x6A6658; val rust = 0x6A4430; val dark = 0x34302A
+                    solids(shape) { if (it == LandmarkShape.Tone.OAK) rust else null }; rounds(shape, 16) { if (it == LandmarkShape.Tone.PALE) iron else dark }
+                    for (p in shape?.parts.orEmpty()) if (p is LandmarkShape.Round && p.tone == LandmarkShape.Tone.PALE) {
+                        for (k in 0..3) { val h = p.y0 + 0.02 + k * (p.y1 - p.y0 - 0.14) / 3; rod(p.a, h, 0.0, p.a, h + 0.1, 0.0, p.r + 0.035, p.r + 0.035, rust, 16) }
+                        rod(p.a, p.y1 + p.r * 0.28, 0.0, p.a, p.y1 + p.r * 0.28 + 0.16, 0.0, 0.2, 0.2, dark, 10)
+                        for (s in listOf(-1.0, 1.0)) box(p.a + s * 0.14 - 0.025, p.a + s * 0.14 + 0.025, 0.4, p.y1 + 0.1, p.r + 0.07, p.r + 0.12, 0x807868); var h = 0.7; while (h < p.y1) { box(p.a - 0.115, p.a + 0.115, h, h + 0.04, p.r + 0.08, p.r + 0.11, 0x807868); h += 0.4 }
+                        for (s in listOf(-1.0, 1.0)) { slope(p.a - 0.8, p.a + 0.8, s * 0.9, 0.05, 0.35, listOf(0.55, 2.0), 0x4A443A, 0.12); slope(p.a - 0.8, p.a + 0.8, s * 0.9, 0.06, 0.35, listOf(2.0, 0.55), 0x4A443A, 0.12) }
+                    }
+                }
+                Dress.BLAST_FURNACE -> {
+                    made(Surface.BRICK, 0x8A7F70, ground) { rounds(shape, 16) { if (it == LandmarkShape.Tone.PALE) 0x7E5A48 else 0x4E4640 } }
+                    made(Surface.METAL, 0x4A4A3A, ground) {
+                        solids(shape) { if (it == LandmarkShape.Tone.OAK) 0x5A4A3A else null }
+                        for ((h, r) in listOf(1.42 to 1.79, 2.34 to 1.59, 3.1 to 1.59, 3.8 to 1.335, 5.0 to 1.085)) rod(0.0, h, 0.0, 0.0, h + 0.1, 0.0, r, r, 0x6A4430, 16)
+                        // the blast pipe round it and its nozzles
+                        val n = 12; fun at(i: Int) = (2 * kotlin.math.PI * i / n).let { 1.72 * kotlin.math.cos(it) to 1.72 * kotlin.math.sin(it) }
+                        for (i in 0 until n) { val (a, c) = at(i); val (e, d) = at(i + 1); rod(a, 1.95, c, e, 1.95, d, 0.13, 0.13, 0x4E4A40, 8); if (i % 2 == 0) rod(a, 1.9, c, a * 0.84, 1.3, c * 0.84, 0.06, 0.05, 0x807868, 6) }
+                        // the tap hole and its runner, aglow
+                        box(1.68, 1.78, 0.35, 1.0, -0.4, 0.4, 0x2A2622); box(1.78, 1.8, 0.42, 0.8, -0.2, 0.2, 0xE0702A); box(1.76, 1.98, 0.3, 0.38, -0.3, 0.3, 0x2A2622); box(1.8, 1.97, 0.38, 0.4, -0.14, 0.14, 0xE0702A)
+                    }
+                }
+                // rails along the open edges of its boards, none where a ladder comes up
+                Dress.WALKWAY -> f.cells.filter { it.up == 1 }.let { boards -> made(Surface.METAL, 0x4A4A3A, board.decks[boards.first()]!!.h.toDouble()) {
+                    val rail = 0x6E6A5C; val on = own.toSet()
+                    for ((i, at) in own.withIndex()) if (boards[i] !in board.ladders) for ((da, dc) in listOf(1.0 to 0.0, -1.0 to 0.0, 0.0 to 1.0, 0.0 to -1.0)) {
+                        val (a, c) = at; if (a + da to c + dc in on) continue
+                        val ea = a + da * 0.46; val ec = c + dc * 0.46; val t = 0.015; val la = if (da == 0.0) 0.5 else t; val lc = if (dc == 0.0) 0.5 else t
+                        for (h in listOf(0.34, 0.72)) box(ea - la, ea + la, h, h + 0.045, ec - lc, ec + lc, rail)
+                        box(ea - 0.04, ea + 0.04, 0.0, 0.8, ec - 0.04, ec + 0.04, 0x54493A)
+                    }
+                } }
+                Dress.LIGHT_TANK, Dress.HEAVY_TANK, Dress.TANK_HUNTER, Dress.LORRY, Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT,
+                Dress.GUN_DECK, Dress.STORES, Dress.TOOLS, Dress.FURNACE, Dress.ENGINE, Dress.PIPES -> {}          // all of it is in [tc.engine.sim.ObstacleShapes]
                 Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, Dress.VILLA, Dress.TOWNHOUSE, Dress.STATION, Dress.GRAVES, null -> {}
             }
             return out

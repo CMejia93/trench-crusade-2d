@@ -109,8 +109,8 @@ object TableMeshes {
     const val MASONRY_THICK = SolidParts.MASONRY_THICK
 
     /** SIM-25: how high the cannon of a gun battery stands over the ground (the top of its barrel), and the middle of its muzzle. */
-    const val GUN_TOP = 1.0
-    const val GUN_MUZZLE = 0.78
+    const val GUN_TOP = 1.6
+    const val GUN_MUZZLE = 1.22
 
     /** APP-160: a battery that has fired this Turn is darkened to 55% of its colour, as on the 2D map; vertex colours are linear, hence the power. */
     private val FIRED_TINT = DoubleArray(3) { 0.55.pow(2.2) }
@@ -187,6 +187,7 @@ object TableMeshes {
             Dress.EMBANKMENT -> Ground(Surface.RUBBLE, 0x6A5E50, 0x5A5248)
             Dress.SPOIL -> if (g > 0) Ground(Surface.CHURNED, CHURNED, 0x6E5F4B) else null
             Dress.FELLED_TREE -> Ground(Surface.SCRUB, 0x4B4B34)
+            Dress.GUN_DECK -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x6A5238) else null
             Dress.LANDSHIP -> if (g > 0) Ground(Surface.METAL, 0x4A4A3A) else null
             Dress.STRONGPOINT -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x6A5238) else null
             else -> null
@@ -227,6 +228,7 @@ object TableMeshes {
         Dress.CRANE -> Ground(Surface.METAL, 0x4A4A3A, 0x3E4444)
         Dress.LANDSHIP -> Ground(Surface.METAL, 0x4A4A3A)
         Dress.STRONGPOINT -> Ground(Surface.SANDBAGS, 0x9A8862)
+        Dress.GUN_DECK -> Ground(Surface.REVETMENT, REVETMENT)
         else -> null
     }
 
@@ -345,7 +347,8 @@ object TableMeshes {
         return when {
             p in board.pieces -> Surface.METAL to Surface.METAL
             kind == FeatureKind.RUINED_BUILDING || kind == FeatureKind.RUINED_CORNER -> Surface.RUBBLE to Surface.BRICK
-            board.featureAt(p)?.dress == Dress.CHIMNEY -> Surface.BRICK to Surface.BRICK
+            board.featureAt(p)?.dress == Dress.CHIMNEY || board.featureAt(p)?.dress == Dress.BLAST_FURNACE -> Surface.BRICK to Surface.BRICK
+            board.featureAt(p)?.dress == Dress.SILO -> Surface.CONCRETE to Surface.CONCRETE
             kind == FeatureKind.LANDMARK || board.at(p) == Terrain.BLOCKER -> Surface.ASHLAR to Surface.ASHLAR
             else -> Surface.RUBBLE to Surface.ASHLAR
         }
@@ -872,31 +875,48 @@ object TableMeshes {
     }
 
     /**
-     * SIM-25: a Grand Cannon gun battery, the same gun as on the 2D map: a stone plinth as wide as its 50mm base round ([cx], [cz]), a wooden carriage and a bronze
-     * barrel that points to the enemy's edge ([right] or left).
+     * SIM-25: a Grand Cannon gun battery: a stone plinth as wide as its 50mm base round ([cx], [cz]), a carriage and a bronze barrel that points to the enemy's edge ([right] or left).
+     * APP-299: a great bombard of the Sultanate: two steps of stone with a brass rim, a carved carriage on four wheels, a barrel in brass bands that reaches out over its base, its shot and powder.
      */
     private fun cannon(b: Builder, cx: Double, cz: Double, g: Double, right: Boolean) {
-        val bronze = 0x8A5A2B; val brass = 0xC9A24B; val wood = 0x2A1D14
+        val bronze = 0x8A5A2B; val brass = 0xC9A24B; val wood = 0x3E2A1A; val dark = 0x17120F; val red = 0x6A2420
         val d = if (right) 1.0 else -1.0
-        /** APP-299: a round bar along the barrel from [x0] to [x1], counted from the middle towards the muzzle, its axis [y] up, [r0] and [r1] in radius at its ends. */
-        fun bar(x0: Double, x1: Double, y: Double, r0: Double, r1: Double, rgb: Int, sides: Int = 12) = Corner(d, 0.0, 0.0).let { u ->
-            b.prism(ObstaclePart.Wheel.ring(Corner(cx + d * x0, g + y, cz), u, r0, sides), ObstaclePart.Wheel.ring(Corner(cx + d * x1, g + y, cz), u, r1, sides), rgb) }
-        // the round plinth
+        fun rod(x0: Double, y0: Double, z0: Double, x1: Double, y1: Double, z1: Double, r0: Double, r1: Double, rgb: Int, sides: Int = 12) {
+            val l = sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)); val u = Corner(d * (x1 - x0) / l, (y1 - y0) / l, (z1 - z0) / l)
+            b.prism(ObstaclePart.Wheel.ring(Corner(cx + d * x0, g + y0, cz + z0), u, r0, sides), ObstaclePart.Wheel.ring(Corner(cx + d * x1, g + y1, cz + z1), u, r1, sides), rgb)
+        }
+        /** APP-299: a round bar along the barrel from [x0] to [x1], counted from the middle towards the muzzle, [r0] and [r1] in radius at its ends. */
+        fun bar(x0: Double, x1: Double, r0: Double, r1: Double, rgb: Int, sides: Int = 14) = rod(x0, GUN_MUZZLE, 0.0, x1, GUN_MUZZLE, 0.0, r0, r1, rgb, sides)
+        fun side(z0: Double, z1: Double, rgb: Int, vararg of: Pair<Double, Double>) = b.prism(of.map { (x, y) -> Corner(cx + d * x, g + y, cz + z0) }, of.map { (x, y) -> Corner(cx + d * x, g + y, cz + z1) }, rgb)
         b.skin(Surface.ASHLAR, Surface.ASHLAR, 0x5A5248)
-        Corner(0.0, 1.0, 0.0).let { u -> b.prism(ObstaclePart.Wheel.ring(Corner(cx, g, cz), u, 0.98, 16), ObstaclePart.Wheel.ring(Corner(cx, g + 0.12, cz), u, 0.94, 16), 0x4A4238) }
+        rod(0.0, 0.0, 0.0, 0.0, 0.12, 0.0, 0.985, 0.97, 0x4A4238, 16); rod(0.0, 0.12, 0.0, 0.0, 0.22, 0.0, 0.9, 0.88, 0x5A5044, 16)
         b.skin(Surface.PLANKS, Surface.PLANKS, 0x5E4428)
         for (s in listOf(-1.0, 1.0)) {
-            // the carriage's cheeks, stepped down to the tail, and its wheels
-            fun cheek(z: Double) = listOf(-0.72 to 0.12, 0.4 to 0.12, 0.46 to 0.6, 0.3 to 0.72, 0.0 to 0.72, -0.72 to 0.3).map { (x, y) -> Corner(cx + d * x, g + y, cz + z) }
-            b.prism(cheek(s * 0.27), cheek(s * 0.39), wood)
-            b.wheel(ObstaclePart.Wheel(cx + d * 0.16, g + 0.42, cz + s * 0.5, 0.0, 0.0, s, 0.3, 0.12, 0, 0, true), 0x3A2A1E, 0x5E4428)
+            // the carriage's cheeks, stepped down to the tail, a painted panel on each
+            side(s * 0.34, s * 0.48, wood, -0.8 to 0.34, 0.66 to 0.34, 0.7 to 0.98, 0.5 to 1.16, 0.0 to 1.16, -0.8 to 0.72)
+            side(s * 0.48, s * 0.495, red, -0.62 to 0.46, 0.5 to 0.46, 0.52 to 0.94, 0.42 to 1.04, 0.04 to 1.04, -0.62 to 0.7)
+            for ((x, r) in listOf(0.42 to 0.3, -0.5 to 0.24)) b.wheel(ObstaclePart.Wheel(cx + d * x, g + 0.22 + r, cz + s * 0.6, 0.0, 0.0, s, r, 0.14, 0, 0, true), 0x4A3422, 0x6E5030)
         }
+        side(-0.34, 0.34, wood, -0.72 to 0.36, 0.56 to 0.36, 0.56 to 0.56, -0.72 to 0.5)
+        side(-0.16, 0.16, 0x5E4428, -0.94 to 0.72, -0.62 to 0.56, -0.62 to 0.86, -0.94 to 0.94)                      // the wedge under its breech
+        rod(-0.46, 0.22, 0.78, -0.46, 0.5, 0.78, 0.13, 0.13, 0x6E5030, 10)                                           // a keg of powder
+        rod(-0.72, 0.52, -0.53, 0.74, 0.8, -0.53, 0.022, 0.022, 0x80603A, 6)                                            // the rammer, along its side
         b.skin(Surface.METAL, Surface.METAL, 0x4A4A3A)
-        val axis = GUN_MUZZLE
-        bar(-0.66, -0.2, axis, 0.2, 0.19, bronze); bar(-0.2, 0.78, axis, 0.18, 0.15, bronze)
-        for (x in listOf(-0.62, -0.24, 0.2)) bar(x, x + 0.07, axis, 0.208, 0.208, brass)
-        bar(0.76, 0.92, axis, 0.17, GUN_TOP - axis, brass); bar(0.92, 0.95, axis, GUN_TOP - axis, 0.19, brass); bar(0.95, 0.955, axis, 0.1, 0.1, 0x17120F, 8)
-        bar(-0.72, -0.66, axis, 0.08, 0.2, bronze); bar(-0.84, -0.72, axis, 0.08, 0.06, bronze, 8)
+        rod(0.0, 0.14, 0.0, 0.0, 0.18, 0.0, 0.925, 0.925, brass, 16)
+        for (y in listOf(0.28, 0.4)) rod(-0.46, y, 0.78, -0.46, y + 0.035, 0.78, 0.142, 0.142, dark, 10)
+        rod(0.74, 0.8, -0.53, 0.86, 0.823, -0.53, 0.06, 0.06, dark, 8)
+        b.skin(Surface.STATUE, Surface.STATUE, 0x8A8478)
+        // the barrel: the powder chamber, the long bore, its bands and the flare of its mouth, as high as it goes
+        bar(-0.84, -0.18, 0.3, 0.3, bronze); bar(-0.18, 1.08, 0.27, 0.22, bronze)
+        for ((x, r) in listOf(-0.86 to 0.325, -0.56 to 0.315, -0.22 to 0.33, 0.1 to 0.285, 0.46 to 0.27, 0.8 to 0.255)) bar(x, x + 0.07, r, r, brass)
+        bar(1.06, 1.22, 0.235, GUN_TOP - GUN_MUZZLE, brass); bar(1.22, 1.29, GUN_TOP - GUN_MUZZLE, GUN_TOP - GUN_MUZZLE, brass); bar(1.29, 1.32, GUN_TOP - GUN_MUZZLE, 0.3, bronze); bar(1.32, 1.326, 0.21, 0.21, dark, 12)
+        bar(-0.96, -0.86, 0.14, 0.31, bronze); bar(-1.04, -0.96, 0.07, 0.07, bronze, 8); bar(-1.16, -1.04, 0.07, 0.1, brass, 8)
+        rod(0.24, GUN_MUZZLE - 0.06, -0.56, 0.24, GUN_MUZZLE - 0.06, 0.56, 0.085, 0.085, brass, 10)                     // what it swings on
+        // a crescent over the vent, and lifting rings
+        for (i in 0..5) { val t = PI * (1.12 + i * 0.1267); val v = PI * (1.12 + (i + 1) * 0.1267); fun p(a: Double, r: Double) = -0.02 + r * cos(a) to 1.49 - 0.0 + r * sin(a) + 0.1
+            val m = (i + 0.5) / 6; val w = 0.035 * (1 - abs(2 * m - 1)) + 0.012; p(t, 0.1).let { (x0, y0) -> p(v, 0.1).let { (x1, y1) -> if (y0 > 1.47 && y1 > 1.47) rod(x0, y0, 0.0, x1, y1, 0.0, w, w, brass, 5) } } }
+        // its shot, piled on the plinth
+        for ((x, y, z) in listOf(Triple(-0.1, 0.22, 0.79), Triple(0.1, 0.22, 0.79), Triple(0.0, 0.37, 0.79))) { rod(x, y, z, x, y + 0.09, z, 0.06, 0.1, dark, 8); rod(x, y + 0.09, z, x, y + 0.18, z, 0.1, 0.05, dark, 8) }
     }
 
     /**
@@ -1292,7 +1312,7 @@ object TableMeshes {
             for (k in 0 until 2) { val h = lipBag(p, k); val s = (if (dx != 0) z0 else x0) + k / 2.0
                 b.pillow(dx != 0, s, s + 0.5, (if (dx != 0) x0 else z0) + 0.5 + (dx + dy) * 0.3, 0.29, top, h, 0x8A7A5A) }
         }
-        val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else PLANKS
+        val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else if (boards == Surface.METAL) 0x5E584A else PLANKS
         val body = if (d.solid > 0) dressedSide(board.featureAt(p)?.dress, TableLook.of(board)) else null          // SCENARIOS-25: the sides of a wagon on a bridge
         b.tint = grime(p)
         b.skin(boards, boards, tone, turnTop = !ns)
@@ -1362,7 +1382,7 @@ object TableMeshes {
     /** SCENARIOS-29: whether [p] is part of a pillbox, cast in one piece: no broken tops, no fallen stones, no boards. */
     private fun cast(board: Board, p: Pos): Boolean = board.featureAt(p)?.dress == Dress.PILLBOX
     /** What the deck on [p] is laid with, for the 2D map too. */
-    fun deckSurface(board: Board, p: Pos): Surface = if (cast(board, p)) Surface.CONCRETE else Surface.PLANKS
+    fun deckSurface(board: Board, p: Pos): Surface = if (cast(board, p)) Surface.CONCRETE else if (board.featureAt(p)?.dress == Dress.WALKWAY) Surface.METAL else Surface.PLANKS
 
     /** The next cell of the same line, `dx`, `dy` from [p] ([Board.lineGoesOn]). */
     private fun mate(board: Board, p: Pos, dx: Int, dy: Int): Boolean = board.lineGoesOn(p, dx, dy)

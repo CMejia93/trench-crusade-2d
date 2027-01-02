@@ -3,8 +3,25 @@ package tc.engine.sim
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
+import tc.engine.sim.WreckShapes.brokenCart
+import tc.engine.sim.WreckShapes.engine
+import tc.engine.sim.WreckShapes.furnace
+import tc.engine.sim.WreckShapes.greatGun
+import tc.engine.sim.WreckShapes.heavyTank
+import tc.engine.sim.WreckShapes.lightTank
+import tc.engine.sim.WreckShapes.lorry
+import tc.engine.sim.WreckShapes.machineGun
+import tc.engine.sim.WreckShapes.mortar
+import tc.engine.sim.WreckShapes.pedestalGun
+import tc.engine.sim.WreckShapes.pipes
+import tc.engine.sim.WreckShapes.tankHunter
+import tc.engine.sim.WreckShapes.tankLitter
+import tc.engine.sim.WreckShapes.tractor
+import tc.engine.sim.WreckShapes.wagon
 
 /**
  * SIM-69: one solid of an obstacle as it is drawn, in table inches (x along the columns, z along the rows, heights on the table's scale). [n] tells the parts of one [Look] apart;
@@ -143,7 +160,7 @@ class ObstacleShapes private constructor(private val b: Board) {
 
     /** The blocks that reach over a cell; [line]: it is part of a line such as a wall or sandbags, whose width (p.19) is what is drawn of it. */
     internal class Cell(val blocks: List<Block>, val line: Boolean) {
-        val top = blocks.maxOf { it.high }
+        val top = blocks.maxOfOrNull { it.high } ?: 0.0
         fun first(ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, t0: Double = 0.0, t1: Double = 1.0, counts: (Block) -> Boolean = { true }): Double {
             val clip = Clip(); var first = -1.0
             for (k in blocks) { if (!counts(k)) continue; val t = k.meets(clip, ax, ay, az, bx, by, bz, t0, t1); if (t >= 0 && (first < 0 || t < first)) first = t }
@@ -177,6 +194,8 @@ class ObstacleShapes private constructor(private val b: Board) {
                 }
             }
         }
+        // a cell of a large piece with none of it in it (beside the trail of a siege gun) hides nothing
+        for (w in wholes) if (!w.look.standable) for (p in w.cells) blocks.getOrPut(p) { ArrayList() }
         for (w in wholes) if (!w.look.standable) for (k in w.parts) for (p in w.cells) for (s in solids(p, k)) if (s.over(p)) add(p, s)
         // the boards of a floor that rests on a wall run on to the wall's face (SCENARIOS-18)
         val deep = (1 - SolidParts.MASONRY_THICK) / 2
@@ -498,108 +517,102 @@ class ObstacleShapes private constructor(private val b: Board) {
     private fun whole(f: TerrainFeature, look: Look, cells: List<Pos>): WholeObstacle? {
         val g = b.groundAt(cells.first()).toDouble(); val oh = cells.maxOf { b.obstacleAt(it) }.toDouble()
         // the way it was turned; a piece whose cells lie another way (one of a table saved before pieces had a turn) is turned on until it lies along them
-        val m = (0..3).map { Maker(cells, (f.turn + it).mod(4), g) }.firstOrNull { it.fits(look) } ?: return null
+        val m = (0..3).map { Maker(cells, (f.turn + it).mod(4), g) }.firstOrNull { it.fits(look, f.dress == Dress.GUN_DECK || f.dress == Dress.STONEWORK) } ?: return null
         when (look) {
-            Look.BEAMS -> m.beams(oh); Look.WAGON -> m.brokenWagon(oh); Look.BOILER -> m.boiler(oh); Look.CART -> m.cart(oh); Look.WRECK -> m.wreck(oh); Look.TANK -> m.tank(oh); Look.TRUCK -> m.transport(oh)
-            else -> if (f.dress == Dress.GUN_PIT) m.fieldGun(oh) else if (m.len < 1) m.deckGun(oh) else m.gun(oh)
+            Look.BEAMS -> m.beams(oh); Look.CART -> m.brokenCart()
+            Look.WAGON -> m.wagon(oh, when (f.dress) { Dress.STORES -> WreckShapes.Load.STORES; Dress.TOOLS -> WreckShapes.Load.TOOLS; else -> WreckShapes.Load.SHELLS })
+            Look.BOILER -> when (f.dress) { Dress.FURNACE -> m.furnace(oh); Dress.ENGINE -> m.engine(oh); Dress.PIPES -> m.pipes(oh); else -> m.boiler(oh) }
+            Look.WRECK -> if (m.own.size == 6) m.tractor(oh) else m.wreck(oh)                       // five cells: the wreck of a map saved before APP-299
+            Look.TANK -> when (f.dress) { Dress.LIGHT_TANK -> m.lightTank(oh); Dress.HEAVY_TANK -> m.heavyTank(oh); Dress.TANK_HUNTER -> m.tankHunter(oh); else -> { m.tank(oh); m.tankLitter() } }
+            Look.TRUCK -> if (f.dress == Dress.LORRY) m.lorry(oh) else m.transport(oh)
+            else -> when (f.dress) {
+                Dress.GUN_PIT -> m.fieldGun(oh); Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT -> m.machineGun(oh, !f.dress.pit); Dress.MORTAR, Dress.MORTAR_PIT -> m.mortar(oh, !f.dress.pit)
+                Dress.GREAT_GUN, Dress.GREAT_GUN_PIT -> m.greatGun(oh, !f.dress.pit)
+                else -> if (m.len >= 1) m.gun(oh) else if (f.dress == null) m.deckGun(oh) else m.pedestalGun(oh)
+            }
         }
-        return WholeObstacle(f, look, cells, m.q, m.parts, m.trim)
+        return WholeObstacle(f, look, cells, m.q, m.parts, m.trim.filter { k -> lies(k, cells) })
+    }
+
+    /** Whether what is drawn only has a place: on its piece, beside it on level, open ground with nothing on it, or high over what is beside it, as a barrel. */
+    private fun lies(k: ObstaclePart, cells: List<Pos>): Boolean {
+        val at = when (k) {
+            is ObstaclePart.Prism -> k.near + k.far
+            is ObstaclePart.Wheel -> k.near + k.far
+            is ObstaclePart.Slab -> { val l = maxOf(1e-9, hypot(k.x1 - k.x0, k.z1 - k.z0)); val ox = (k.z1 - k.z0) / l * k.thick / 2; val oz = (k.x0 - k.x1) / l * k.thick / 2
+                listOf(-1, 1).flatMap { listOf(Corner(k.x0 + it * ox, 0.0, k.z0 + it * oz), Corner(k.x1 + it * ox, 0.0, k.z1 + it * oz)) } }
+            else -> return true
+        }
+        val g = b.groundAt(cells.first()); val low = at.minOf { it.y }
+        if (k is ObstaclePart.Prism && low > g + 0.8) return at.all { c -> val p = Pos(floor(c.x).toInt(), floor(c.z).toInt()); b.inBounds(p) && (p in cells || b.heightAt(p) < low) }
+        return at.all { c -> val p = Pos(floor(c.x).toInt(), floor(c.z).toInt())
+            p in cells || b.inBounds(p) && b.groundAt(p) == g && b.obstacleAt(p) == 0 && (b.at(p) == Terrain.OPEN) && p !in b.pieces && !b.isRim(p) }
     }
 
     /** The drawing board of a piece: `a` runs along it from its back to its front and `c` across it, both from its middle, and [q] quarters clockwise turn that onto the table. Heights count from [y]. */
-    private class Maker(cells: List<Pos>, val q: Int, val y: Double) {
+    internal class Maker(cells: List<Pos>, val q: Int, val y: Double) {
         private val x0 = cells.minOf { it.x }; private val x1 = cells.maxOf { it.x } + 1; private val z0 = cells.minOf { it.y }; private val z1 = cells.maxOf { it.y } + 1
         private val cx = (x0 + x1) / 2.0; private val cz = (z0 + z1) / 2.0
         val len = (if (q % 2 == 0) x1 - x0 else z1 - z0) / 2.0; val wid = (if (q % 2 == 0) z1 - z0 else x1 - x0) / 2.0
         val parts = ArrayList<ObstaclePart>(); val trim = ArrayList<ObstaclePart>()
-        private var into = parts
-        private val own: List<Pair<Double, Double>> = cells.map { p -> val x = p.x + 0.5 - cx; val z = p.y + 0.5 - cz; when (q) { 0 -> x to z; 1 -> z to -x; 2 -> -x to -z; else -> -z to x } }
+        internal var into = parts
+        val own: List<Pair<Double, Double>> = cells.map { p -> val x = p.x + 0.5 - cx; val z = p.y + 0.5 - cz; when (q) { 0 -> x to z; 1 -> z to -x; 2 -> -x to -z; else -> -z to x } }
         private fun x(a: Double, c: Double) = cx + when (q) { 0 -> a; 1 -> -c; 2 -> -a; else -> c }
         private fun z(a: Double, c: Double) = cz + when (q) { 0 -> c; 1 -> a; 2 -> -c; else -> -a }
 
-        private fun box(a0: Double, a1: Double, y0: Double, y1: Double, c0: Double, c1: Double, n: Int) {
+        fun box(a0: Double, a1: Double, y0: Double, y1: Double, c0: Double, c1: Double, n: Int) {
             val xa = x(a0, c0); val xb = x(a1, c1); val za = z(a0, c0); val zb = z(a1, c1)
             into += ObstaclePart.Slab(minOf(xa, xb), (za + zb) / 2, maxOf(xa, xb), (za + zb) / 2, abs(zb - za), y + y0, listOf(y + y1, y + y1), n, box = true)
         }
-        private fun beam(a0: Double, c0: Double, a1: Double, c1: Double, t: Double, y0: Double, tops: List<Double>, n: Int, deep: Double? = null) { into += ObstaclePart.Slab(x(a0, c0), z(a0, c0), x(a1, c1), z(a1, c1), t, y + y0, tops.map { y + it }, n, deep) }
-        private fun slope(a0: Double, a1: Double, c: Double, t: Double, y0: Double, tops: List<Double>, n: Int, deep: Double? = null) = beam(a0, c, a1, c, t, y0, tops, n, deep)
-        private fun across(a: Double, c0: Double, c1: Double, t: Double, y0: Double, tops: List<Double>, n: Int) = beam(a, c0, a, c1, t, y0, tops, n)
-        private fun drum(a: Double, c: Double, r: Double, y0: Double, y1: Double, n: Int) { into += ObstaclePart.Drum(x(a, c), z(a, c), r, y + y0, y + y1, n) }
+        fun beam(a0: Double, c0: Double, a1: Double, c1: Double, t: Double, y0: Double, tops: List<Double>, n: Int, deep: Double? = null) { into += ObstaclePart.Slab(x(a0, c0), z(a0, c0), x(a1, c1), z(a1, c1), t, y + y0, tops.map { y + it }, n, deep) }
+        fun slope(a0: Double, a1: Double, c: Double, t: Double, y0: Double, tops: List<Double>, n: Int, deep: Double? = null) = beam(a0, c, a1, c, t, y0, tops, n, deep)
+        fun across(a: Double, c0: Double, c1: Double, t: Double, y0: Double, tops: List<Double>, n: Int) = beam(a, c0, a, c1, t, y0, tops, n)
+        fun drum(a: Double, c: Double, r: Double, y0: Double, y1: Double, n: Int) { into += ObstaclePart.Drum(x(a, c), z(a, c), r, y + y0, y + y1, n) }
         // ---- APP-299: round and sloped parts, all laid out as the piece sees them: along it, up, across it
-        private fun at(a: Double, h: Double, c: Double) = Corner(x(a, c), y + h, z(a, c))
-        private fun at(k: Corner) = at(k.x, k.y, k.z)
-        private fun prism(near: List<Corner>, far: List<Corner>, n: Int, bare: Boolean = false) { into += ObstaclePart.Prism(near.map(::at), far.map(::at), n, bare) }
+        fun at(a: Double, h: Double, c: Double) = Corner(x(a, c), y + h, z(a, c))
+        fun at(k: Corner) = at(k.x, k.y, k.z)
+        fun prism(near: List<Corner>, far: List<Corner>, n: Int, bare: Boolean = false) { into += ObstaclePart.Prism(near.map(::at), far.map(::at), n, bare) }
         /** What [draw] adds is drawn only. */
-        private inline fun trim(draw: () -> Unit) { into = trim; draw(); into = parts }
+        internal inline fun trim(draw: () -> Unit) { into = trim; draw(); into = parts }
         /** The outline [of] (along, up) seen from the side, from [c0] to [c1] across. */
-        private fun side(c0: Double, c1: Double, n: Int, vararg of: Pair<Double, Double>) = prism(of.map { (a, h) -> Corner(a, h, c0) }, of.map { (a, h) -> Corner(a, h, c1) }, n)
+        fun side(c0: Double, c1: Double, n: Int, vararg of: Pair<Double, Double>) = prism(of.map { (a, h) -> Corner(a, h, c0) }, of.map { (a, h) -> Corner(a, h, c1) }, n)
         /** The outline [of] (across, up) seen from the front, from [a0] to [a1] along. */
-        private fun front(a0: Double, a1: Double, n: Int, vararg of: Pair<Double, Double>) = prism(of.map { (c, h) -> Corner(a0, h, c) }, of.map { (c, h) -> Corner(a1, h, c) }, n)
+        fun front(a0: Double, a1: Double, n: Int, vararg of: Pair<Double, Double>) = prism(of.map { (c, h) -> Corner(a0, h, c) }, of.map { (c, h) -> Corner(a1, h, c) }, n)
         /** A block with sloped sides: from one rectangle (a0, a1, c0, c1) at [y0] up to another at [y1]. */
-        private fun sloped(y0: Double, low: List<Double>, y1: Double, high: List<Double>, n: Int) {
+        fun sloped(y0: Double, low: List<Double>, y1: Double, high: List<Double>, n: Int) {
             fun ring(k: List<Double>, h: Double) = listOf(Corner(k[0], h, k[2]), Corner(k[1], h, k[2]), Corner(k[1], h, k[3]), Corner(k[0], h, k[3]))
             prism(ring(low, y0), ring(high, y1), n)
         }
         /** A round bar from one point to another, [r0] and [r1] in radius at its ends, with so many [sides]; [turn] turns it about itself; a [bare] one starts inside or against something. */
-        private fun rod(a0: Double, h0: Double, c0: Double, a1: Double, h1: Double, c1: Double, r0: Double, r1: Double, n: Int, sides: Int = 8, turn: Double = 0.0, bare: Boolean = false) {
+        fun rod(a0: Double, h0: Double, c0: Double, a1: Double, h1: Double, c1: Double, r0: Double, r1: Double, n: Int, sides: Int = 8, turn: Double = 0.0, bare: Boolean = false) {
             val l = sqrt((a1 - a0) * (a1 - a0) + (h1 - h0) * (h1 - h0) + (c1 - c0) * (c1 - c0)); val u = Corner((a1 - a0) / l, (h1 - h0) / l, (c1 - c0) / l)
             prism(ObstaclePart.Wheel.ring(Corner(a0, h0, c0), u, r0, sides, turn), ObstaclePart.Wheel.ring(Corner(a1, h1, c1), u, r1, sides, turn), n, bare)
         }
         /** A wheel about a point, [wide] across; ([ua], [uh], [uc]) is its axle, toward the face that is looked at. */
-        private fun wheel(a: Double, h: Double, c: Double, r: Double, wide: Double, n: Int, hub: Int, ua: Double = 0.0, uh: Double = 0.0, uc: Double = 1.0, spoked: Boolean = false) {
+        fun wheel(a: Double, h: Double, c: Double, r: Double, wide: Double, n: Int, hub: Int, ua: Double = 0.0, uh: Double = 0.0, uc: Double = 1.0, spoked: Boolean = false) {
             val l = sqrt(ua * ua + uh * uh + uc * uc); val m = at(a, h, c)
             into += ObstaclePart.Wheel(m.x, m.y, m.z, (x(ua, uc) - cx) / l, uh / l, (z(ua, uc) - cz) / l, r, wide, n, hub, spoked)
         }
         /** A bent plate over a wheel about ([a], [h]), from [r0] to [r1] away from it, between [c0] and [c1] across; [by]: the degrees at which it bends, 90 straight up. */
-        private fun guard(a: Double, h: Double, r0: Double, r1: Double, c0: Double, c1: Double, n: Int, vararg by: Int) {
+        fun guard(a: Double, h: Double, r0: Double, r1: Double, c0: Double, c1: Double, n: Int, vararg by: Int) {
             fun p(r: Double, d: Int) = a + r * cos(d * PI / 180) to h + r * sin(d * PI / 180)
             for (i in 0 until by.size - 1) side(c0, c1, n, p(r0, by[i]), p(r1, by[i]), p(r1, by[i + 1]), p(r0, by[i + 1]))
         }
 
         /** Whether the cells lie as the drawing of [look] does. */
-        fun fits(look: Look): Boolean = when (look) {
-            Look.TANK, Look.TRUCK, Look.GUN, Look.BOILER -> len >= wid
+        fun fits(look: Look, deck: Boolean = false): Boolean = when (look) {
+            Look.GUN -> len >= wid || deck && len == 0.5          // the gun of a gun deck stands across its front
+            Look.TANK, Look.TRUCK, Look.BOILER -> len >= wid
             Look.WAGON -> len > wid && wid == 2.0
+            Look.WRECK -> if (own.size == 6) len == 1.5 && wid == 1.0 else short()
             Look.CART -> wid == 0.5 && len >= 1 && own.size == (2 * len).toInt()
             // four cells in a row and two beside its middle
             Look.BEAMS -> len == 2.0 && wid == 1.0 && own.size == 6 && own.count { it.second > 0 } == 4 && own.all { (a, c) -> c > 0 || abs(a) < 1 }
-            // a whole row, and one beside it that stops short of the front
-            else -> wid == 1.0 && len > wid && own.count { it.second < 0 } == (2 * len).toInt() &&
+            else -> short()
+        }
+        /** A whole row, and one beside it that stops short of the front. */
+        private fun short() = wid == 1.0 && len > wid && own.count { it.second < 0 } == (2 * len).toInt() &&
                 own.filter { it.second > 0 }.map { it.first }.let { r -> r.isNotEmpty() && r.min() == 0.5 - len && r.size < 2 * len && r.max() - r.min() == r.size - 1.0 }
-        }
-
-        /** SCENARIOS-20: a wagon on its side, broken in two: its roof to one side, the frame and the wheels to the other. Lying so, its axles stand upright. */
-        fun brokenWagon(oh: Double) {
-            val red = 0; val dark = 1; val rust = 2; val roof = 4; val board = 5
-            for (s in listOf(-1.0, 1.0)) {
-                val k = if (s < 0) 0.0 else 0.12                                                                 // one half lies a little askew
-                val end = len - 0.22; val top = oh - 0.05; val b0 = -1.2 + k; val b1 = 1.5 - k
-                box(minOf(s * 1.3, s * end), maxOf(s * 1.3, s * end), 0.0, top, b0, b1, red)
-                box(minOf(s * 1.22, s * 1.3), maxOf(s * 1.22, s * 1.3), 0.12, top - 0.14, b0 + 0.12, b1 - 0.12, 3)                  // the dark inside
-                // its boards, snapped off at the break: those of the side it lies on, of the one on top and of its floor
-                for (i in 0..5) { val c = b0 + 0.05 + i * (b1 - b0 - 0.1) / 6; val w = (b1 - b0 - 0.1) / 6 - 0.04; val far = 1.03 + 0.2 * ((i * 5 + (if (s < 0) 2 else 0)) % 4) / 4
-                    box(minOf(s * far, s * 1.3), maxOf(s * far, s * 1.3), top - 0.1, top - 0.02, c, c + w, board); box(minOf(s * (far + 0.03), s * 1.3), maxOf(s * (far + 0.03), s * 1.3), 0.0, 0.08, c, c + w, board) }
-                for (i in 0..4) { val h = 0.2 + i * (top - 0.4) / 5; val far = 1.04 + 0.2 * ((i * 3 + 1) % 4) / 4; box(minOf(s * far, s * 1.3), maxOf(s * far, s * 1.3), h, h + (top - 0.4) / 5 - 0.05, b0 + 0.02, b0 + 0.1, board) }
-                // the curve of its roof, torn back from the break
-                val curve = arrayOf(b1 to 0.0, b1 + 0.2 to 0.12, b1 + 0.34 to 0.7, b1 + 0.38 to oh * 0.5, b1 + 0.34 to oh - 0.75, b1 + 0.2 to oh - 0.2, b1 to top - 0.02)
-                front(minOf(s * 1.95, s * end), maxOf(s * 1.95, s * end), roof, *curve)
-                front(minOf(s * 1.45, s * 1.95), maxOf(s * 1.45, s * 1.95), roof, b1 to 0.0, b1 + 0.2 to 0.12, b1 + 0.34 to 0.7, b1 + 0.37 to oh * 0.42, b1 to oh * 0.55)
-                // its frame, and the wheels on their axles
-                for (h in listOf(0.75, oh - 1.0)) box(minOf(s * 1.15, s * end), maxOf(s * 1.15, s * end), h, h + 0.2, b0 - 0.22, b0, dark)
-                for (a in listOf(1.6, 2.6, 3.5)) box(minOf(s * a, s * (a + 0.14)), maxOf(s * a, s * (a + 0.14)), 0.95, oh - 1.0, b0 - 0.16, b0, dark)
-                for (a in listOf(2.05, 3.1)) {
-                    rod(s * a, 0.2, b0 - 0.42, s * a, oh - 0.2, b0 - 0.42, 0.06, 0.06, rust, 6)
-                    rod(s * a, 0.35, b0 - 0.4, s * a, 0.48, b0 - 0.4, 0.36, 0.36, rust, 12); if (s < 0 || a < 3) wheel(s * a, oh - 0.42, b0 - 0.4, 0.36, 0.13, rust, 6, uc = 0.0, uh = 1.0)
-                }
-                for (h in listOf(0.85, oh - 0.9)) { rod(s * end, h, b0 - 0.1, s * (len - 0.08), h, b0 - 0.1, 0.05, 0.05, dark, 6); rod(s * (len - 0.08), h, b0 - 0.1, s * (len - 0.02), h, b0 - 0.1, 0.13, 0.13, rust) }      // its buffers
-                // iron straps round it, and the door in the side that is on top
-                for (a in listOf(1.75, 2.45, 3.25)) box(minOf(s * a, s * (a + 0.09)), maxOf(s * a, s * (a + 0.09)), top, oh, b0 + 0.02, b1 - 0.02, dark)
-                trim {
-                    for (a in listOf(1.75, 2.45, 3.25)) box(minOf(s * a, s * (a + 0.09)), maxOf(s * a, s * (a + 0.09)), 0.02, top - 0.02, b0 - 0.03, b0, dark)
-                    box(minOf(s * 2.58, s * 3.2), maxOf(s * 2.58, s * 3.2), top, top + 0.03, b0 + 0.3, b1 - 0.3, board); for (c in listOf(b0 + 0.5, b1 - 0.6)) box(minOf(s * 2.6, s * 3.18), maxOf(s * 2.6, s * 3.18), top + 0.03, top + 0.045, c, c + 0.1, rust)
-                }
-            }
-        }
 
         /** SCENARIOS-20: a boiler torn from its bed: a round barrel in hoops, the firebox at its back, a stub of its chimney. */
         fun boiler(oh: Double) {
@@ -754,20 +767,6 @@ class ObstacleShapes private constructor(private val b: Board) {
             beam(-1.9, 0.75, 1.9, 0.3, 0.3, 0.0, listOf(deep, oh * 0.6), 0, deep)
             beam(1.6, 0.78, -0.7, -0.78, 0.26, 0.0, listOf(deep, oh * 0.8), 1, deep)
             beam(-1.5, 0.8, 0.6, -0.78, 0.28, 0.0, listOf(oh, deep), 2, deep)
-        }
-
-        /** A cart on its side: the boards of its bed standing on their edge, its shafts to the front, a wheel still on the axle over it and one lying on the ground. */
-        fun cart(oh: Double) {
-            val wood = 0; val dark = 1; val pale = 2; val iron = 3
-            val each = (oh - 0.06) / 5
-            for ((i, ends) in listOf(-0.94 to 0.4, -0.9 to 0.44, -0.94 to 0.24, -0.82 to 0.42, -0.94 to 0.36).withIndex()) box(ends.first, ends.second, 0.03 + i * each, (i + 1) * each, 0.24, 0.3, if (i % 2 == 0) wood else pale)
-            for (a in listOf(-0.78, -0.3, 0.14)) box(a, a + 0.1, 0.0, oh - 0.1, 0.18, 0.24, dark)                          // what holds them, underneath
-            box(-0.92, 0.4, 0.0, 0.07, 0.3, 0.48, wood); box(-0.86, 0.1, oh - 0.07, oh, 0.22, 0.46, wood)                    // its sides, one on the ground
-            for (h in listOf(0.34, 1.44)) rod(0.24, h, 0.21, 0.95, h - 0.12, 0.2, 0.05, 0.035, pale, 6)                       // the shafts
-            rod(-0.25, 0.0, -0.14, -0.25, 1.62, -0.14, 0.05, 0.05, dark, 6)                                                       // the axle, upright now
-            for (h in listOf(0.5, 1.1)) box(-0.32, -0.18, h, h + 0.12, -0.1, 0.18, dark)
-            wheel(-0.25, 1.45, -0.14, 0.34, 0.1, iron, dark, uc = 0.0, uh = 1.0, spoked = true)
-            wheel(0.55, 0.05, -0.08, 0.4, 0.1, iron, dark, uc = 0.0, uh = 1.0, spoked = true)
         }
 
         /** A burnt armoured hulk over its five cells, its flat top at full height (models stand on it, MOVE-7): its body hangs over its big wheels, and the one it lost lies in the corner it leaves free. */
