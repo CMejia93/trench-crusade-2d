@@ -170,3 +170,7 @@ internal actual val GRABBING: androidx.compose.ui.input.pointer.PointerIcon = an
 /** APP-119: a hardware keyboard is attached (a tablet's, or a Chromebook's). */
 @androidx.compose.runtime.Composable
 internal actual fun hasKeyboard(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY
+
+/** APP-277: nothing: a dialog closes on Back by itself, and a second handler would close two things. */
+@Composable
+internal actual fun DialogBack(onDismiss: () -> Unit) {}
