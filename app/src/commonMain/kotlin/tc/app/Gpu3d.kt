@@ -129,6 +129,11 @@ internal interface Gpu3d {
     val pieces: Boolean get() = false
     /** APP-240: the graphics card has done what starting up asked of it; until then whatever the page draws waits behind that. */
     val caughtUp: Boolean get() = true
+    /**
+     * APP-262: whether the picture last drawn when this was first asked is done, not only handed over; asked again every frame until it is.
+     * Never waits. True at once where [draw] already says so (the web).
+     */
+    fun pictured(): Boolean = true
     /** APP-240: the table shows for the first time: told once, after the first whole frame. */
     fun opened() {}
     /** Runs [make] away from the UI thread where there is another, else one a frame, in order; then [done] on it; not after [stop]. */

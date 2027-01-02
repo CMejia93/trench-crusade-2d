@@ -224,9 +224,20 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     /** Frames drawn per second over the last second, for the on-screen counter: about 5 with nothing moving but the idles (APP-206). */
     var fps = 0f; private set
     var onResize: ((Int, Int) -> Unit)? = null
-    /** APP-240: told once, after the first whole frame with the table in it, the figures that have art showing it. */
+    /** APP-240: told once, when the first whole frame with the table in it, the figures that have art showing it, is done; once more after each [onLost]. */
     var onOpen: () -> Unit = {}
+    /** APP-262: told when the table that showed is gone with its surface, or the app left the screen; not on the web, whose canvas keeps it. */
+    var onLost: () -> Unit = {}
     private var opened = false
+    /** APP-262: when the first whole frame was handed over, and since when one is waited for (0: not yet). */
+    private var wholeAt = 0L
+    private var openingAt = 0L
+    private fun lost() {
+        if (gpu.pieces) return
+        wholeAt = 0L; openingAt = 0L
+        if (opened) { opened = false; onLost() }
+    }
+    private fun open() { opened = true; gpu.opened(); onOpen(); if (gpu.pieces) newArt() }
     /** APP-240: told when the table could not be built in [Gpu3d.pieces]. */
     var onFail: (Throwable) -> Unit = {}
     private var frames = 0
@@ -252,7 +263,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     }
     /** Starts drawing again after a pause; the counter starts over, so the pause does not count. */
     private fun wake() { frames = 0; fpsSince = 0L; touch(); schedule() }
-    fun setShown(on: Boolean) { if (on != shown) { shown = on; if (on) wake() } }
+    fun setShown(on: Boolean) { if (on != shown) { shown = on; if (on) wake() else lost() } }
 
     init {
         step("table's surfaces")
@@ -284,7 +295,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         step("textures")
         emberTex = gpu.texture(emberPicture(), mipmaps = true)
 
-        gpu.onSurface = ::wake
+        gpu.onSurface = { lost(); wake() }
         gpu.onResize = { w, h ->
             width = maxOf(1, w); height = maxOf(1, h); touch()
             tableCam?.let { applyCamera(it) }
@@ -296,6 +307,11 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         posted = false
         schedule()
         if (!posted) return
+        // APP-262: open once the first whole picture is done, and after OPEN_LIMIT_NS whatever it says; until then it goes on drawing
+        if (!opened && !gpu.pieces) {
+            if (openingAt == 0L) openingAt = now
+            if (wholeAt != 0L && gpu.pictured() || now - openingAt >= OPEN_LIMIT_NS) open() else if (wholeAt != 0L) touch()
+        }
         if (!gpu.canDraw || pacer.tooSoon(now)) return
         if (!started) { started = true; step("first frame") }
         onPlay?.let { tell -> val p = play; tell(p?.id, p?.t() ?: 1f) }
@@ -314,7 +330,10 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         // APP-240: not before the table is there: that frame sets the graphics card compiling, and by then the page has drawn its own layer, whose shaders would wait behind
         if ((terrain != null || !gpu.pieces) && pacer.shouldDraw(now) && gpu.draw(now)) {
             pacer.drawn(now); frames++
-            if (!opened && terrain != null && firstArt.isEmpty() && standees.all { it.id in sprites }) { opened = true; gpu.opened(); onOpen(); if (gpu.pieces) newArt() }
+            if (!opened && terrain != null && firstArt.isEmpty() && standees.all { it.id in sprites }) {
+                if (wholeAt == 0L) wholeAt = now
+                if (gpu.pictured()) open()
+            }
             if (opened && gpu.card != null && look == null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
             camShown = tableCam
         }
@@ -1659,6 +1678,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         private val RIGHT = tc.engine.play.V3(1.0, 0.0, 0.0)
         private val DOWN_TABLE = tc.engine.play.V3(0.0, 0.0, 1.0)
         /** How long a standee glides to its new spot (ns). */
+        /** APP-262: the longest the table stays covered. */
+        const val OPEN_LIMIT_NS = 15_000_000_000L
         const val GLIDE_NS = 300_000_000L
         const val MAX_GLOW_LIGHTS = 8
         /** APP-50: how long the see-through cut takes to open and to close (ms). */

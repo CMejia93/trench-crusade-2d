@@ -1631,7 +1631,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         val board: @Composable (Modifier) -> Unit = { mod ->
             Box(mod.pointerHoverIcon(pointer)) {
-            if (hd || hdOpening) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize(), { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl.takeIf { hd },
+            // APP-262: on Android the table is covered until its first picture is there, and again back from another app; the web keeps its map meanwhile
+            if (hd || hdOpening) { var covered by remember { mutableStateOf(!ONE_THREAD) }
+            HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize(), { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl.takeIf { hd },
                 onLong = longPress,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
                 eye = eyeDrawn, eyeOf = lookFrom ?: view.activeId, eyeLook = lookCam != null, eyePlate = eyePlate, eyeOn = reading as? tc.engine.play.Reading.Model,
@@ -1644,7 +1646,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 followFx = followFx && lookCam == null, flight = toFollow.takeIf { hd && lookCam == null }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false }, onFollowSkip = { atSpeed() },
                 aimedCell = aimedCell, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, cut = cut,
                 onSlice = { p -> onSlice(p) }, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
-                onReady = { if (hdOpening) { hdOpening = false; hd = true } })
+                onReady = { covered = false; if (hdOpening) { hdOpening = false; hd = true } }, onLost = { covered = true })
+            if (covered) HdCover() }
             if (!hd) BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize().background(P.bg), { p, id, at -> if (id != null || pathDraw?.ghostAt(at) != null || !onSlice(p)) tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,

@@ -73,6 +73,11 @@ From: PR 310 (f3d9850). On a table with buildings (Crossroads), in portrait and 
 4. While placing your models take the ceiling down with ▼. Expect: you can place one under an upper floor, and the ceiling stays where you put it.
 5. In 3D with Show timings on, say the fps before and after a ▲ or ▼.
 
+### APP-262: the cover while the 3D table opens [PHONE]
+From: PR 456. APK.
+1. Start a match in 3D three times, once with the phone in landscape. Expect: "Setting up the table" ("Preparando la mesa" in Spanish) where the table goes, then the 3D table, never black. Say about how many seconds it takes.
+2. In a match tap 2D, then 3D; then go to another app and back. Expect: the same cover or the table at once, never black.
+
 ### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). Only step 8 is left.
 From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 to APP-91 (a44d98f ... 45e41ea). Landscape first, then portrait.
 1. With many models, pick a unit. Expect: the base of each model that can still activate is filled in its side's colour, the others show only the ring; a tap on one of yours marks it in the panel of units, and ▶ Activate there activates it (APP-236). The top row (score, information, camera) and the bottom row (Turn, ☰ ↶) never touch a panel, in both orientations; a notification is over the bottom row in portrait and in its middle while units show, and in its middle in landscape (APP-283, APP-293).

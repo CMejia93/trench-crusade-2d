@@ -26,3 +26,21 @@ On Android a plain cover in the background's colour with "Setting up the table",
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-02T04:58:00-05:00 | 2027-01-02T05:17:06-05:00 | 19m | 894604d3 | part: steps 1-4 and the tests, PR 456; wait: the check on a screen (the laptop has no emulator image); stale check: small drift |
+| 2 | 2027-01-02T05:46:02-05:00 | 2027-01-02T05:56:33-05:00 | 10m | 894604d3 | done |
+
+Started 2027-01-02T04:58:00-05:00 · Resolved 2027-01-02T05:56:33-05:00 · Elapsed 0h 58m · Active 29m
+
+## Outcome (2027-01-02)
+
+**Intent.** No black table on Android while the 3D view makes its first picture.
+
+**Applied solution.** `HdCover` (`HdBoard.kt`), drawn by `GameScreen.kt` over the 3D pane and under the HUD's panels, until `TableRenderer.onOpen`. On Android that now waits for `Gpu3d.pictured()`, a Filament `Fence` made after the first whole frame and polled without waiting, or for 15 s. Leaving the screen or a new surface puts the cover back (`onLost`). The web is as before. The time to the first picture is in the TC3D log (`first picture after N ms`). Commit 894604d3, PR 456.
+
+**Different from the plan.** The log line is in every build, as the other TC3D lines are. `makeGpu` (`Table3d.android.kt`) lets a test put a `FakeGpu` in a match.
+
+**Checked.** App tests and the engine's text tests (713); CI; the laptop's emulator (debug build, screenshots every half second or so): a match's start in portrait (first picture after 10.2 s, 3.4 s of them after the frame was handed over) and in landscape (5.8 s), 2D to 3D (3.5 s), and back from the home screen: the cover, then the table, no black in any picture. Back from the home screen the table was there in the first picture taken, about 0.7 s after the new surface.
+
+**Left out.** The map builder's 3D look is still black until its first picture: APP-297 (finding).
+
+**Phone test.** 07 "APP-262".

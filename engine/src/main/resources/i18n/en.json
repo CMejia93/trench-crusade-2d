@@ -2977,6 +2977,7 @@
  "ui.game.scourge.yesSub": "Armour is ignored; a Minor Hit becomes No Effect; no Sin Marker for the attacker",
  "ui.game.serenade.ask": "{what}: {dice} dice. Spend a Sin Marker for +1 DICE ({rule})? It costs 1 Sin Marker from any of your Demonic models (your warband holds {sin}).",
  "ui.game.serenade.yes": "Spend a Sin Marker  (+1 DICE)",
+ "ui.game.settingUpTable": "Setting up the table",
  "ui.game.silver.arm": "Tap to have one die of the next roll you make count as a 6, whatever it is for (Injury Rolls apart). Dice left: {n}.",
  "ui.game.silver.armed": "One die of the next roll you make counts as a 6 (Injury Rolls apart). Dice left: {n}. Tap to take it back.",
  "ui.game.spendDice": "Spend {n}  (-{n} DICE)",

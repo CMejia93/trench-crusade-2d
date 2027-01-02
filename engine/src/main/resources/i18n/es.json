@@ -2977,6 +2977,7 @@
  "ui.game.scourge.yesSub": "Se ignora la armadura; un impacto menor pasa a sin efecto; el atacante no gana marcador de pecado",
  "ui.game.serenade.ask": "{what}: {dice} dados. ¿Gastar un marcador de pecado para +1 DICE ({rule})? Cuesta 1 marcador de pecado de cualquiera de tus modelos DEMONIC (tu Warband tiene {sin}).",
  "ui.game.serenade.yes": "Gastar un marcador de pecado  (+1 DICE)",
+ "ui.game.settingUpTable": "Preparando la mesa",
  "ui.game.silver.arm": "Toca para que un dado de tu próxima tirada, sea la que sea (salvo las de herida), cuente como 6. Dados que quedan: {n}.",
  "ui.game.silver.armed": "Un dado de tu próxima tirada cuenta como 6 (salvo las de herida). Dados que quedan: {n}. Toca para retirarlo.",
  "ui.game.spendDice": "Gastar {n}  (-{n} DICE)",
