@@ -176,8 +176,8 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
             when (figure) {
                 TerrainPieces.StatueFigure.SAINT, TerrainPieces.StatueFigure.ANGEL -> {
                     val saint = figure == TerrainPieces.StatueFigure.SAINT; val k = if (saint) 1.0 else 0.88; val waist = if (saint) 0.95 else 1.0
-                    drum(0.385 * k, y, y + 0.25, dark); drum(0.335 * k, y + 0.25, y + 0.6, dark); drum(0.275 * k, y + 0.6, y + waist, dark)      // the robe
-                    drum(0.27 * k, y + waist, y + 1.35, stone); drum(0.28 * k, y + 1.35, y + 1.62, stone); drum(0.18, y + 1.62, y + 1.78, stone); drum(0.14, y + 1.78, y + 2.13, stone)     // body, shoulders, head
+                    drum(0.385 * k, y, y + 0.25, dark); drum(0.335 * k, y + 0.24, y + 0.6, dark); drum(0.275 * k, y + 0.59, y + waist, dark)      // the robe; each reaches a little into the one under it, or a level line would pass between them
+                    drum(0.27 * k, y + waist - 0.01, y + 1.35, stone); drum(0.28 * k, y + 1.34, y + 1.62, stone); drum(0.18, y + 1.61, y + 1.78, stone); drum(0.14, y + 1.77, y + 2.13, stone)     // body, shoulders, head
                     box(0.1, 0.36, y + 1.3, y + 1.5, -0.16, 0.16, stone); for (s in listOf(-1.0, 1.0)) box(0.06, 0.2, y + 1.22, y + 1.48, s * 0.22, s * 0.35 * k, stone)           // arms folded in prayer
                     if (saint) { box(-0.2, -0.165, y + 1.74, y + 2.36, -0.14, 0.14, stone); box(-0.2, -0.165, y + 1.84, y + 2.26, -0.26, 0.26, stone); box(-0.2, -0.165, y + 1.93, y + 2.17, -0.31, 0.31, stone) }                              // the halo behind the head
                     // the wings behind the shoulders, rising outward; the right one snapped off short

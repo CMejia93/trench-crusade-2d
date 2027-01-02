@@ -404,6 +404,14 @@ class SightTest {
         return if (ns) Sight.blocker(this, x - reach, z + off, y, x + reach, z + off, y) < 0 else Sight.blocker(this, x + off, z - reach, y, x + off, z + reach, y) < 0
     }
 
+    /** APP-299 (Rulebook p.15): a burnt-out transport hides what its cab and boards hide, not what shows between the bare hoops over its bed. */
+    @Test fun `p15 a model is seen between the hoops of a transport, not through its cab`() {
+        val b = alone(TerrainPieces.wreckedTransport()); val cells = b.obstacleShapes.wholes.single().cells; val cx = cells.sumOf { it.x + 0.5 } / cells.size; val cz = cells.sumOf { it.y + 0.5 } / cells.size
+        fun across(a: Double, y: Double) = Sight.blocker(b, cx + a, cz - 6, y, cx + a, cz + 6, y) < 0
+        assertTrue(across(-1.0, 1.6), "between two hoops"); assertFalse(across(-1.0, 1.05), "through the boards of its sides"); assertFalse(across(0.9, 1.0), "through the doors of its cab")
+        assertFalse(Sight.blocker(b, cx - 6, cz - 0.4, 1.6, cx + 6, cz - 0.4, 1.6) < 0, "along it, through the back of its cab")
+    }
+
     @Test fun `p15 a lintel hides what is behind it, not what is seen under or over it`() {
         // a wall with a door in it, and nothing else
         val b = wallWithDoor()
