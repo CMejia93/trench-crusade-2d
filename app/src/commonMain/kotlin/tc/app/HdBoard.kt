@@ -175,6 +175,8 @@ internal fun HdBoardPane(
     lock: Int? = null,
     /** APP-240: told when the table shows, or its message that it cannot. */
     onReady: () -> Unit = {},
+    /** APP-262: told when the table that showed is gone (Android, back from another app); [onReady] comes again once it is back. */
+    onLost: () -> Unit = {},
 ) {
     val latestOver by androidx.compose.runtime.rememberUpdatedState(over)
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
@@ -182,6 +184,7 @@ internal fun HdBoardPane(
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
     val latestLong by androidx.compose.runtime.rememberUpdatedState(onLong)
+    val openedAt = remember { uptimeMillis() }
     val gpu = rememberGpu()
     if (gpu == null) { Box(modifier.background(P.bg)); return }
     val sheets = rememberSheets()
@@ -190,6 +193,7 @@ internal fun HdBoardPane(
     val made = remember(gpu) { gpu.mapCatching { g -> try { timedPart("setup") { TableRenderer(g, sheets) } } catch (e: Throwable) { runCatching { g.stop(); g.close() }; throw e } } }
     val renderer = made.getOrNull()
     val ready by androidx.compose.runtime.rememberUpdatedState(onReady)
+    val gone by androidx.compose.runtime.rememberUpdatedState(onLost)
     if (renderer == null || failure != null) {
         LaunchedEffect(Unit) { ready() }
         val e = made.exceptionOrNull()
@@ -200,7 +204,12 @@ internal fun HdBoardPane(
         return
     }
     DisposableEffect(renderer) {
-        renderer.onOpen = { OpenClock.shown(uptimeMillis()); ready() }
+        var first = !gpu.getOrThrow().pieces
+        renderer.onOpen = {
+            if (first) { first = false; log3d("first picture after ${uptimeMillis() - openedAt} ms") }   // APP-262
+            OpenClock.shown(uptimeMillis()); ready()
+        }
+        renderer.onLost = { gone() }
         renderer.onFail = { failure = "${it::class.simpleName}: ${it.message}" }
         onDispose { runCatching { renderer.destroy() } }
     }
@@ -1446,3 +1455,10 @@ internal fun fourPoints(src: FloatArray, dst: FloatArray): Matrix? {
     // column by column, z left alone
     return Matrix(floatArrayOf(v[0], v[3], 0f, v[6], v[1], v[4], 0f, v[7], 0f, 0f, 1f, 0f, v[2], v[5], 0f, 1f))
 }
+
+/** APP-262: over the 3D table until its first picture is there (Android): the background with a word, in place of black. It takes every touch meant for the table. */
+@Composable
+internal fun HdCover() = Box(
+    Modifier.fillMaxSize().background(P.bg).testTag("hd-cover").pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
+    contentAlignment = Alignment.Center,
+) { Text(Tr.t("ui.game.settingUpTable"), color = P.bone, fontSize = 16.sp) }

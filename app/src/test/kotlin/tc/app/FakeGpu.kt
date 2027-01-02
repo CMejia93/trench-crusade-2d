@@ -96,6 +96,9 @@ internal class FakeGpu(override val pieces: Boolean = false) : Gpu3d {
     override fun nextFrame(then: (Long) -> Unit) { check(due == null) { "a frame is asked for already" }; due = then }
     override fun draw(now: Long): Boolean { asked++; return takes }
     override fun <T> work(make: () -> T, done: (Result<T>) -> Unit) { waiting += { done(runCatching(make)) } }
+    /** APP-262: what this fake says when asked whether the picture is done. */
+    var done = true
+    override fun pictured() = done
     override fun opened() { openings++ }
     override fun stop() { due = null; surface = false; waiting.clear() }
     override fun close() { closed = true }
@@ -106,5 +109,7 @@ internal class FakeGpu(override val pieces: Boolean = false) : Gpu3d {
     /** The web's turn: one frame, then one job. */
     fun turn() { refresh(); waiting.removeFirstOrNull()?.invoke() }
     fun finishWork() { while (waiting.isNotEmpty()) waiting.removeFirst()() }
+    /** The app left the screen, or came back: its surface goes, or a new one comes. */
+    fun loseSurface() { surface = false }
     fun open(w: Int = 800, h: Int = 400) { surface = true; onSurface(); onResize(w, h) }
 }

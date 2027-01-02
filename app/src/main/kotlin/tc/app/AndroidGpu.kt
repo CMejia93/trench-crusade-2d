@@ -15,6 +15,7 @@ import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
+import com.google.android.filament.Fence
 import com.google.android.filament.Filament
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.IndirectLight
@@ -126,6 +127,7 @@ internal class AndroidGpu(private val context: Context) : Gpu3d {
             }
             override fun onDetachedFromSurface() {
                 displayHelper.detach()
+                dropFence()
                 swapChain?.let { engine.destroySwapChain(it); engine.flushAndWait() }
                 swapChain = null
             }
@@ -288,6 +290,15 @@ internal class AndroidGpu(private val context: Context) : Gpu3d {
         return true
     }
 
+    /** APP-262: passed once the graphics card is through with everything asked of it before, the shaders of the first frame included. */
+    private var fence: Fence? = null
+    private fun dropFence() { fence?.let { engine.destroyFence(it) }; fence = null }
+    override fun pictured(): Boolean {
+        val f = fence ?: engine.createFence().also { fence = it }
+        if (f.wait(Fence.Mode.FLUSH, 0L) == Fence.FenceStatus.TIMEOUT_EXPIRED) return false
+        dropFence(); return true
+    }
+
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var stopped = false
@@ -302,6 +313,7 @@ internal class AndroidGpu(private val context: Context) : Gpu3d {
     }
 
     override fun close() {
+        dropFence()
         if (sun != 0) { engine.destroyEntity(sun); EntityManager.get().destroy(sun) }
         materials.values.forEach { engine.destroyMaterial(it) }
         skybox?.let { engine.destroySkybox(it) }; indirect?.let { engine.destroyIndirectLight(it) }; colours?.let { engine.destroyColorGrading(it) }

@@ -1,5 +1,6 @@
 package tc.app
 
+import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.view.SurfaceView
@@ -20,15 +21,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 internal actual val TABLE_3D: Boolean = true
 internal actual val START_3D: Boolean = true
 
+/** What makes the table's [Gpu3d]; a test puts one that only keeps count here. */
+internal var makeGpu: (Context) -> Gpu3d = { AndroidGpu(it) }
+
 @Composable
 internal actual fun rememberGpu(): Result<Gpu3d>? {
     val ctx = LocalContext.current
-    return remember { runCatching { AndroidGpu(ctx) } }
+    return remember { runCatching { makeGpu(ctx) } }
 }
 
 @Composable
 internal actual fun GpuSurface(gpu: Gpu3d, modifier: Modifier) =
-    AndroidView(factory = { c -> SurfaceView(c).also { (gpu as AndroidGpu).attach(it) } }, modifier = modifier)
+    AndroidView(factory = { c -> SurfaceView(c).also { (gpu as? AndroidGpu)?.attach(it) } }, modifier = modifier)
 
 @Composable
 internal actual fun rememberSheets(): SheetSource {

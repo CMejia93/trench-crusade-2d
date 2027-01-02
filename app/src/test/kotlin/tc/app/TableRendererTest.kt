@@ -319,6 +319,35 @@ class TableRendererTest {
         r.destroy()
     }
 
+    /** APP-262: on Android a frame handed over is not a picture yet; the table is drawn on until it is, and opens once. */
+    @Test fun theTableOpensOnceItsPictureIsDone() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.done = false; g.open(); var shown = 0; var lost = 0; r.onOpen = { shown++ }; r.onLost = { lost++ }
+        fill(r, board()); g.refresh(10); assertEquals(0, shown)
+        assertEquals("it goes on drawing", 20, g.refresh(20))
+        g.done = true; g.refresh(3); assertEquals(1, shown)
+        g.refresh(50); assertEquals(1, shown); assertEquals(0, lost)
+        r.destroy()
+    }
+
+    @Test fun aPictureThatIsNeverDoneOpensAfterTheLimit() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.done = false; g.open(); var shown = 0; r.onOpen = { shown++ }
+        fill(r, board()); g.refresh(890); assertEquals(0, shown)
+        g.refresh(20); assertEquals(1, shown)
+        r.destroy()
+    }
+
+    /** Back from another app: lost when it leaves, open again with the first picture on the new surface. The web's canvas keeps its picture. */
+    @Test fun theTableOpensAgainOnANewSurface() {
+        for (web in listOf(false, true)) {
+            val g = FakeGpu(pieces = web); val r = TableRenderer(g, Sheets()); g.open(); var shown = 0; var lost = 0; r.onOpen = { shown++ }; r.onLost = { lost++ }
+            fill(r, board()); g.finishWork(); g.refresh(3); assertEquals(1, shown)
+            r.setShown(false); g.loseSurface(); g.refresh(3); assertEquals(if (web) 0 else 1, lost)
+            g.done = false; r.setShown(true); g.open(); g.refresh(5); assertEquals(1, shown)
+            g.done = true; g.refresh(3); assertEquals(if (web) 1 else 2, shown); assertEquals(if (web) 0 else 1, lost)
+            r.destroy()
+        }
+    }
+
     @Test fun aTableChangedWhileItIsBuiltShowsTheLastOne() {
         val g = FakeGpu(pieces = true); val r = TableRenderer(g, Sheets()); g.open()
         val b = board(emptySet()); val lit = board(setOf(Pos(3, 3), Pos(9, 9)))
