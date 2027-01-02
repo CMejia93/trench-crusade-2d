@@ -9,6 +9,7 @@ import tc.engine.sim.Status
 import tc.engine.sim.StrikeFx
 import tc.engine.sim.Terrain
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -33,6 +34,14 @@ class SoundCuesTest {
             assertTrue(c.any { it.name == SoundCues.name(k) }, "$k: $c"); assertTrue(c.all { it.name in SoundCues.NAMES }, "$k: $c")
         }
         for (k in SpecialFx.entries) assertTrue(cues(Motion.Special(0, "s", fx = k)).single().name in SoundCues.NAMES, "$k")
+    }
+
+    @Test fun `APP-290 a failed cast sounds like a miss, throws nothing and the camera stays on the caster`() {
+        val ok = Motion.Special(0, "s", 1, tc.engine.sim.SpecialFx.GAZE); val bad = ok.copy(failed = true)
+        assertEquals(listOf("curse"), cues(ok).map { it.name }); assertEquals(listOf("miss"), cues(bad).map { it.name })
+        assertEquals(1, Projectiles.plan(ok, far, open, 1500, 1).size); assertTrue(Projectiles.plan(bad, far, open, 1500, 1).isEmpty())
+        assertTrue(CameraDirector.turns(fx(ok)) && !CameraDirector.turns(fx(bad)))
+        assertTrue(!assertNotNull(CameraDirector.forFx(fx(ok), far)).single && assertNotNull(CameraDirector.forFx(fx(bad), far)).single)
     }
 
     @Test fun `each result has its own sound when the picture shows it`() {

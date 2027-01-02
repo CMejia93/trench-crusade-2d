@@ -159,7 +159,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
     if (!ok) riskyFailed = true
     val testLabel = when (why) { "AIM" -> "RISKY AIM"; "TREAT" -> "RISKY TREAT"; "GOD IS WITH US!" -> "RISKY PRAYER"; "FORTIFY" -> "RISKY FORTIFY"; "RISKY DASH", "RISKY CLIMB", "RISKY JUMP", "RISKY WIRE", "CHARGE OF HATRED", "DIVING CHARGE" -> why; else -> null }
-    emit("$why - ${m.def.name}", m, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD, success = action,
+    emit("$why - ${m.def.name}", m, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD, success = action, failed = !ok,
         base = testLabel?.let { l -> { explainTest(m, l) } })
     if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m)
     return ok

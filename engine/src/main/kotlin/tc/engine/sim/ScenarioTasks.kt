@@ -216,7 +216,7 @@ internal fun GameState.taskRoll(m: ModelState, a: Action.Cast, what: String, ste
     val rolled = successDice(m.side, dice, rng)
     val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
     taediumOutcome(m, swapped, ok)
-    emit("$what - ${markerOf(a)!!.number}", m, null, listOf(successStep(step, dice, rolled)), if (ok) done else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD, success = true)
+    emit("$what - ${markerOf(a)!!.number}", m, null, listOf(successStep(step, dice, rolled)), if (ok) done else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD, success = true, failed = !ok)
     if (!ok) lanxFail(m)
     return ok
 }

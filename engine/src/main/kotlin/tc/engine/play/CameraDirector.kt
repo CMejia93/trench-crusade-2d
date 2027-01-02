@@ -94,7 +94,7 @@ object CameraDirector {
             is Motion.Strike -> { val a = if (m.fx.burstOnly) null else at(m.actor); val t = if (m.atPoint) m.landedAt?.let { cell(it) } else at(m.target)
                 if (a != null && t != null) mid(a, t).copy(points = if (m.atPoint) points(m.actor, -1) + FramePoint(t.first, t.second, SPOT, 0.0) else points(m.actor, m.target))
                 else (a ?: t)?.let { single(it) } }
-            is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t).copy(points = points(m.actor, m.target)) else a?.let { single(it) } }
+            is Motion.Special -> { val a = at(m.actor); val t = if (!m.failed && m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t).copy(points = points(m.actor, m.target)) else a?.let { single(it) } }
             is Motion.Activate -> at(m.actor)?.let { single(it) }
         }
     }
@@ -109,7 +109,7 @@ object CameraDirector {
     fun turns(fx: Fx): Boolean = when (val m = fx.motion) {
         is Motion.Travel -> m.target >= 0
         is Motion.Strike -> !m.fx.burstOnly && m.target != m.actor
-        is Motion.Special -> m.target >= 0 && m.target != m.actor
+        is Motion.Special -> !m.failed && m.target >= 0 && m.target != m.actor
         is Motion.Activate -> false
     }
 
