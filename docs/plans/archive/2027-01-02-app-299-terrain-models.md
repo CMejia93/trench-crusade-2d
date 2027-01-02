@@ -83,7 +83,7 @@ Christian's second answer: the machine gun pointed through its pit, the mortar's
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T07:24:16-05:00 | 2027-01-02T07:55:38-05:00 | 0h 31m | 806eaebe | part: P1 (steps 1 to 5), stale check: no drift; 3,345 engine and 675 app tests green, not merged; gate: does Christian like the vehicles? Left: P2 (steps 6, 7), the 07 smoke step, SIM-72 to measure after this |
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T08:46:00-05:00 | 2027-01-02T09:37:56-05:00 | 0h 51m | ab9c6934 | part: the changes Christian asked for at the gate; 3,348 engine and 675 app tests green, not merged; gate: does Christian like them? Left: P2 (steps 6, 7), the 07 smoke step |
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T09:43:00-05:00 | 2027-01-02T10:24:25-05:00 | 0h 41m | f2d090bd, e2e71626, 159ad546 | done: the second answer, P2 (steps 6, 7); quick suite 3,348 passed and the 2 that failed fixed and green, 675 app tests; seen in the app on the emulator |
-| claude/project-thread-tuwll1 (msi) | 2027-01-02T11:17:00-05:00 | END | DUR | SHA | done: the follow-up after the merge (crates, ammunition boxes, defective shells, low landship, Tank Graveyard); tests: RES |
+| claude/project-thread-tuwll1 (msi) | 2027-01-02T11:17:00-05:00 | 2027-01-02T11:46:17-05:00 | 0h 29m | a0ececc0, 4ff6171f | done: the follow-up after the merge (crates, ammunition boxes, defective shells, low landship, debris, columns, Tank Graveyard); quick suite, app tests and CI green before the merge |
 
 ## Outcome (2027-01-02)
 **Intent:** 3D terrain models that are less square and richer, with round wheels and no panel through another.
