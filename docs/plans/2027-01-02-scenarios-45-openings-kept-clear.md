@@ -38,7 +38,7 @@ Only blocked in part, and fine: the Villa's stables door (a 1" hedge), the Cross
    - `TerrainPieces.objectiveRuin`, variant 2: the stub at (2, 1) and its twin go, the one at (1, 1) stays. A map saved before keeps its own cells and its `ref` (schema 4 stores both).
    - If one of these fails another check, the nearest spot that passes all of them.
 4. **Random tables** (`MapGenerator`): the hard check makes it try again, as for the others. A preset in `Maps.generatedPresets` that fails gets the next seed that passes at its first attempt.
-5. **Map builder.** `openings-clear` joins `MapValidator.BLOCKING`, so a player's table with a shut door is "✖" until the piece is moved, and a tap on the line marks the opening. Text in both catalogs, `ui.maps.check.openings-clear`: "A door, window or hole of a building is completely blocked by another piece" / "Otra pieza tapa por completo una puerta, ventana o brecha de un edificio". Maps saved before are checked again by themselves (`TableStore` keeps a state only for its own app version); a saved match still opens.
+5. **Map builder.** `openings-clear` does **not** join `MapValidator.BLOCKING`: a player's own table with a shut door can be played and only gets a "⚠" line (Christian, 2027-01-02), and a tap on the line marks the opening. The built-in and random tables must pass it. Text in both catalogs, `ui.maps.check.openings-clear`: "A door, window or hole of a building is completely blocked by another piece" / "Otra pieza tapa por completo una puerta, ventana o brecha de un edificio". Maps saved before are checked again by themselves (`TableStore` keeps a state only for its own app version); a saved match still opens.
 6. **What is only drawn.** `TableScatter` (~170): its `doors` also take the breaches and wide doors of `Openings.of`, so no barrel or cart is drawn in front of one.
 7. **Measure** the Town Square, whose buildings move: 1,200 AI games of Elimination as SCENARIOS-38 did, sides swapped, in the background, never while an AI item measures on the same PC. **Aim:** sides less than 5% apart. If it misses, one more try with the belfry or the post office, then a finding. The others move by an inch or two and are not measured here (SCENARIOS-43 measures the Gun Line).
 
@@ -47,12 +47,15 @@ Only blocked in part, and fine: the Villa's stables door (a 1" hedge), the Cross
 ## Tests
 - `OpeningsTest`, Rulebook pages in the names: a door with a 3" stack against it is shut, with the stack one cell away clear; with sandbags 1" high against it clear, with a 2" barricade shut; two touching buildings shut each other's doors; a door into a pocket with no way out is shut; half a wide door is enough; wire and rubble do not shut; a deck that leads out counts; a stack inside, behind the door, shuts it; the table's edge is left out; the same answer turned half way round.
 - `PlacesTest`, `MapGeneratorTest`: every table of `Maps.all` and 20 random seeds have no shut opening. Each catalogue piece by itself has none.
-- `PlayableMapTest`: a player's table with a shut door is blocked and marks that door; `MapIoTest`: a map with the old ruined hall opens as it was.
+- `PlayableMapTest`: a player's table with a shut door is playable, and its warning marks that door; `MapIoTest`: a map with the old ruined hall opens as it was.
 - `PlacesTest` (it tests the scatter): nothing drawn stands within a cell of a breach.
 - **Speed:** `TableCheck.of` on the Town Square at most 20% slower than before.
 - Run: `runtests.py --quick --focus`, `PlayerMapGameTest`, the app compile, `:app:testAndroidHostTest`, CI. **07:** nothing.
 
 **Result to Christian:** the Town Square, the Factory and the Gun Line before and after, in 3D, and the list of everything else that moved.
+
+## Amendment (2027-01-02, Christian's decision)
+On maps players make, a completely shut opening only warns. Step 5 and the `PlayableMapTest` line are corrected in place: before, it blocked the table.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
