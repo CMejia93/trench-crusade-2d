@@ -40,6 +40,14 @@ Cells, heights, Cover, climbing and place of every piece. The shape that is draw
 **Protocol:** the next number in `play/net/Protocol.kt`, as for SIM-69: both players' apps must see alike.
 **07:** a smoke step: the Tank Graveyard in 3D, a turn round a transport and a tank.
 
+## Amendment (2027-01-02, code)
+- Step 1: in place of the lying `Barrel` there is `ObstaclePart.Prism`, a solid with flat faces between two outlines of as many corners. It makes the round bars (drooping ones too), the sloped hulls and the bent plates, and blocks sight exactly as it is drawn. A `Wheel` blocks sight as its 12-sided disc, not as three boxes; a spoked one hides the gaps between its spokes, as a fence does (`EyeSeesTest` allows 12 lines of 300 for guns and carts).
+- Step 3: the gun of a gun deck stands on one cell, where the wrecked field gun was squeezed to a spike: it is a gun on a pedestal now (`Maker.deckGun`). The burnt wreck became an armoured hulk on big wheels: with plates and ribs alone it still read as a box.
+- Step 4: a round part (wheel, drum, bar of 8 sides or more) and a bar less than 0.25" wide are no panels: what they sit on may go through them. Left for P2, `PieceShapeTest.LATER`: armoured train, battlefield piece, felled tree, landship, quay crane, railway wagon, angel statue.
+- Step 7: the limit is 1,600 triangles a vehicle, tested in `PieceShapeTest`.
+- The pictures: `PieceMeshDump` writes the meshes (`PIECE_MESH`, `PIECE_IDS`); they were drawn outside the app with the table's own textures and a plain light.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| claude/project-thread-tuwll1 (msi) | 2027-01-02T07:24:16-05:00 | 2027-01-02T07:55:38-05:00 | 0h 31m | 806eaebe | part: P1 (steps 1 to 5), stale check: no drift; 3,345 engine and 675 app tests green, not merged; gate: does Christian like the vehicles? Left: P2 (steps 6, 7), the 07 smoke step, SIM-72 to measure after this |
