@@ -119,8 +119,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         "burst" -> Tr.t("card.specials.burst_action_bolgias_gut")
         "detonate-infernal" -> Tr.t("card.specials.detonate_action", "rule" to Names.rule("Infernal Mine"))
         // APP-270: the bare word is the human seat's order, its target picked afterwards; one with a target is the AI's
-        "hegemons-will" -> if (':' !in c.cmd) Tr.t(when (c.cmd) { "move" -> "card.specials.moves"; "charge" -> "card.specials.command_charge"; "fight" -> "card.specials.command_fight"; else -> "card.specials.command_shoot" },
-            "spell" to spell, "v" to t!!.def.name, "model" to t.def.name)
+        "hegemons-will" -> if (':' !in c.cmd) Tr.t("card.specials.order_${c.cmd}", "spell" to spell)   // short: the row's head names the Bereaved
         else c.cmd.split(':').let { p -> Tr.t("card.specials.command_action", "v" to t!!.def.name, "model" to Names.modelNamed("Bereaved")) + " " + when (p[0]) {
             "charge" -> Tr.t("card.specials.charges", "v" to model(p[1].toInt()).def.name)
             "fight" -> Tr.t("card.specials.fights", "v" to model(p[1].toInt()).def.name); else -> Tr.t("card.specials.shoots", "v" to model(p[1].toInt()).def.name, "v2" to data.weapon(p[2]).name) } }

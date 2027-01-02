@@ -150,6 +150,7 @@ class BlackGrailRulesTest {
         val g = commandGame(Pos(16, 5) to 1, Pos(16, 9) to 1)
         assertEquals(listOf("move", "charge", "shoot"), casts(g, "hegemons-will").map { it.cmd })
         assertEquals(listOf("move", "fight"), casts(commandGame(Pos(11, 5) to 1, kit = ""), "hegemons-will").map { it.cmd })
+        assertEquals(listOf("Hegemon's Will: move", "Hegemon's Will: charge", "Hegemon's Will: shoot"), casts(g, "hegemons-will").map { g.castLabel(it) })
         g.multiStepSides = emptySet()
         assertEquals(listOf("move", "charge:2", "charge:3", "shoot:2:musket", "shoot:3:musket"), casts(g, "hegemons-will").map { it.cmd })
     }
