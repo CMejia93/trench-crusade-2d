@@ -459,6 +459,8 @@ class GameState(
     internal var bloodSpell: String? = null
     internal var lureCaller: ModelState? = null
     internal var pathMover: ModelState? = null
+    /** RULES-39: the routes [shortCharge] found (by the target's id), and the table and models they were found for. */
+    internal var shortCharges: Pair<List<Any?>, Map<Int, Plan?>> = emptyList<Any?>() to emptyMap()
     internal var startEffectsDone = false
     val vp = IntArray(2)
     val deeds = arrayOf(linkedMapOf<String, Int>(), linkedMapOf<String, Int>())   // deed -> turn completed

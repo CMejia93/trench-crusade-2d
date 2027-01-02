@@ -1658,6 +1658,7 @@
  "preview.charge_bonus_roll_d_and_3": "Charge Bonus: roll 2D6 and keep the highest ({rule})",
  "preview.charge_bonus_roll_d_and_4": "Charge Bonus: roll 1D3 and add it, in inches, to the Movement (Indolent Elites of the Hungering Throne)",
  "preview.charge_bonus_roll_d_and_5": "Charge Bonus: roll 1D6 and add it, in inches, to the Movement",
+ "preview.charge_falls_short": "The way is {v}\" long: the charge falls short, but the model moves up to Movement + the Charge Bonus",
  "preview.charge_meets_a_marker": "The route goes near a mine marker at {x},{y}. If it is live: an Injury Roll with SHRAPNEL, and the charge fails if the model is taken Down or Out of Action there.",
  "preview.charge_reach": "Charge reach",
  "preview.charge_sets_off_a_mine": "The route sets off a mine at {x},{y}: an Injury Roll with SHRAPNEL. Taken Down or Out of Action there, the charge fails.",

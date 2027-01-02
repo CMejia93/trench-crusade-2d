@@ -573,10 +573,11 @@ private fun GameState.openActions(points: Boolean): List<Action> {
         if (!held) {
             if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) && !it.hidden }) {
                 if (envyBlocks(m, e)) continue
-                val clear = chargePlan(m, e)
+                val clear = chargePlan(m, e); var inTheWay = false
                 fun offer(rough: Boolean, plan: GameState.Plan?) {
                     if (plan != null) out += Action.Charge(e.id, rough = rough)
                     else for (x in interposers(m, e, rough = rough)) {
+                        inTheWay = true
                         // Interposing Enemy Models: the enemy in the way is charged instead, even without a Line of Sight to it.
                         if (within(m, x, 12) && !envyBlocks(m, x) && Action.Charge(x.id, rough = rough) !in out && chargePlan(m, x, rough = rough) != null) out += Action.Charge(x.id, rough = rough)
                     }
@@ -585,6 +586,8 @@ private fun GameState.openActions(points: Boolean): List<Action> {
                 // MOVE-28 (p.18): climbing, jumping and crossing Dangerous ground are optional in a charge: the way over them is another choice, when it is shorter or the only one
                 if (mayBeShorter(m, e, clear)) offer(true, roughPlan(m, e, clear))
                 if (board.hasDrops && chargePlan(m, e, dive = true) != null) out += Action.Charge(e.id, dive = true)
+                // RULES-39 (p.18): the target has to be visible and within 12", not the way to it: a Charge along a longer one may be declared, and falls short
+                if (clear == null && !inTheWay && out.none { it is Action.Charge && it.targetId == e.id } && shortCharge(m, e) != null) out += Action.Charge(e.id)
                 if ("temporal-assassin" in m.def.abilities && !act.fought && clear != null) {
                     // Temporal Assassin: a second visible enemy within 12" with a free cell next to it.
                     for (e2 in enemies) if (e2.id != e.id && sees(m, e2) && within(m, e2, 12) && !envyBlocks(m, e2) && landingCell(m, e2, e) != null) out += Action.Charge(e.id, second = e2.id)

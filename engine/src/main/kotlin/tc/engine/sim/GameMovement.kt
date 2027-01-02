@@ -380,9 +380,10 @@ private fun GameState.stepRisk(from: Pos, to: Pos): Int =
 /**
  * MOVE-14 M0 (Rulebook p.17, a Move is measured from where the base stands): with an `origin` (a point in `start`), the first straight run of each route
  * is measured from that point, not from the cell's centre, so a route starts where the base is; [Search.origin] keeps it for [planTo].
+ * With [enough] (RULES-39) the search ends [CONTACT_STEP] past the first such cell it comes to, which is as far as a charge goes on.
  */
 internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null,
-                                climber: ModelState? = null, origin: Pt? = null): Search {
+                                climber: ModelState? = null, origin: Pt? = null, enough: ((Pos) -> Boolean)? = null): Search {
     val open = canStep
     @Suppress("NAME_SHADOWING")
     val canStep: (Pos, Pos) -> Boolean = { a, b -> !barred(a, b, pathMover) && open(a, b) }
@@ -408,11 +409,14 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
         return true
     }
     found.put(found.index(start), start, 0, 0, 0, null); pq.add(Node(start, 0, 0, 0))
+    var last = Int.MAX_VALUE
     while (true) {
         val n = pq.poll() ?: break
+        if (n.cost > last) break
         val at = found.index(n.pos)
         if (found.done[at]) continue
         found.done[at] = true
+        if (enough != null && last == Int.MAX_VALUE && n.pos != start && enough(n.pos)) last = n.cost + CONTACT_STEP
         if (n.pos != start && stopAt(n.pos)) continue
         val gp = found.parent[at]; val gi = if (gp == null) -1 else found.index(gp)
         for (q in board.neighbors(n.pos)) {
@@ -1264,6 +1268,26 @@ fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
 fun GameState.chargePlan(m: ModelState, t: ModelState, dive: Boolean = false, maxSteps: Int = 12, rough: Boolean = false): Plan? =
     if (rough) roughPlan(m, t, chargePlan(m, t, false, maxSteps), maxSteps) else chargePlan0(m, t, dive, maxSteps)?.let { toReach(it, m, t) }
 
+/**
+ * RULES-39: the clear route of a Charge at a target that no route of 12" or less reaches, for when [chargePlan] finds none. It may still be declared (Rulebook p.18: the target
+ * has to be visible and within 12", nothing is said of the way): the model moves Movement + Charge Bonus along it and always falls short. Null when there is no way at all.
+ */
+internal fun GameState.shortCharge(m: ModelState, t: ModelState): Plan? {
+    // the long search is the slowest of a Charge's, and the same one is asked for when the ACTIONs are listed, shown and taken: its answer is kept while nothing moves
+    val now = ArrayList<Any?>(2 + models.size * 5).apply { add(board); add(m.id); for (o in models) { add(o.at); add(o.def); add(o.status); add(o.onTable); add(o.inside) } }
+    val kept = shortCharges.takeIf { it.first == now }?.second.orEmpty()
+    if (t.id in kept) return kept[t.id]
+    val found = if (isFlying(m) || near(m, t)) chargePlan0(m, t, false, EVADE_SEARCH) else pastEnemies(m, t, false, EVADE_SEARCH, rough = false, first = true)
+    return found?.let { toReach(it, m, t) }?.takeIf { fallsShort(it) }.also { shortCharges = now to kept + (t.id to it) }
+}
+/** RULES-39: whether [m] may declare a Charge at [t] that is sure to fall short, and no other: nobody stands in the way and no route of 12" or less goes there, as [legalActions] tests it. */
+internal fun GameState.onlyFallsShort(m: ModelState, t: ModelState): Boolean = chargePlan(m, t) == null && chargePlan(m, t, rough = true) == null &&
+    interposers(m, t).isEmpty() && interposers(m, t, rough = true).isEmpty() && shortCharge(m, t) != null
+/** RULES-39: whether the charge route [p] is longer than any Charge goes, 12" (Rulebook p.18). */
+internal fun fallsShort(p: GameState.Plan): Boolean = p.needH > hundredths(12)
+/** The cells of a charge route that a Charge can come to: all of them, unless it always falls short ([shortCharge]). */
+internal fun chargeCells(p: GameState.Plan): List<Pos> = if (fallsShort(p)) p.cells.take(p.cum.count { it <= hundredths(12) }) else p.cells
+
 /** The charge succeeds at the first step that ends within 1" of the target (Rulebook p.18); the route [p] goes on into base contact. */
 private fun GameState.toReach(p: Plan, m: ModelState, t: ModelState): Plan {
     val i = p.cells.indexOfFirst { reaches(it, m, t) }
@@ -1289,7 +1313,7 @@ internal fun GameState.mayBeShorter(m: ModelState, t: ModelState, clear: Plan?):
 
 /** The charge route the model that is charging has declared ([Action.Charge]), for the choices made on the way: over obstacles, along the clear route, or down on the target. */
 fun GameState.declaredCharge(m: ModelState, t: ModelState): Plan? =
-    (if (overObstacles(m)) chargePlan(m, t, rough = true) else null) ?: chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: chargePlan(m, t, rough = true)
+    (if (overObstacles(m)) chargePlan(m, t, rough = true) else null) ?: chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: chargePlan(m, t, rough = true) ?: shortCharge(m, t)
 private fun GameState.overObstacles(m: ModelState) = active?.id == m.id && act.roughCharge
 
 private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int): Plan? {
@@ -1314,13 +1338,13 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
 }
 
 /** The charge route of a model that walks ([chargeSearch]), kept off the enemies it is not charging. */
-private fun GameState.pastEnemies(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, rough: Boolean): Plan? {
+private fun GameState.pastEnemies(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, rough: Boolean, first: Boolean = false): Plan? {
     // Interposing Enemy Models (rulebook p.18): a charge may not take a route that passes within 1" of a different enemy. The nearest enemy can be charged
     // by going round the others; any other target must be reachable by a shortest route that stays clear of them, otherwise the enemy in the way is the one to charge.
-    val around = chargeSearch(m, t, dive, maxSteps, avoid = true, rough = rough)
+    val around = chargeSearch(m, t, dive, maxSteps, avoid = true, rough = rough, first = first)
     val nearest = enemiesOf(m).all { e -> e.id == t.id || envyBlocks(m, e) || (e === dragon && rides(m)) || apart(m, t) <= apart(m, e) }
     if (nearest) return around
-    val straight = chargeSearch(m, t, dive, maxSteps, avoid = false, rough = rough) ?: return null
+    val straight = chargeSearch(m, t, dive, maxSteps, avoid = false, rough = rough, first = first) ?: return null
     return if (around != null && around.len <= straight.len) around else null
 }
 
@@ -1334,15 +1358,17 @@ fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12, roug
 /** SIM-36: how much further than its first spot within 1" of the target a charge goes on to touch its base (hundredths of an inch): the last 1" and one cell of rounding. */
 private const val CONTACT_STEP = 2 * Geometry.UNIT
 
-/** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy; with `rough` it may climb, jump and cross Dangerous ground ([roughPlan]). */
-private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean, rough: Boolean = false): Plan? {
+/** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy; with `rough` it may climb, jump and cross Dangerous ground ([roughPlan]); with `first` it looks no farther than it must ([dijkstra]). */
+private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean, rough: Boolean = false, first: Boolean = false): Plan? {
     pathMover = m
     val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) && !(it === dragon && rides(m)) }   // a model on the Dragon's back starts within 1" of it whatever it does
     if (rough) return roughSearch(m, t, hundredths(maxSteps), if (avoid) others else emptyList())
     val ok = once { to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
-    val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to, m) && !falls(from, to, m) }, stopAt = { contact(it, m, t) })
+    fun ends(c: Pos) = c != m.pos && !crowded(c, m) && fits(c, m) && (!avoid || others.none { e -> touch(c, m, e) })
+    val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to, m) && !falls(from, to, m) }, stopAt = { contact(it, m, t) },
+        enough = if (first) { c -> reaches(c, m, t) && ends(c) } else null)
     if (!dive) {
-        fun best(at: (Pos) -> Boolean) = sr.cost.filterKeys { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy<Map.Entry<Pos, Int>> { it.value }.thenBy(placeOrder(m)) { it.key })?.key
+        fun best(at: (Pos) -> Boolean) = sr.cost.filterKeys { at(it) && ends(it) }.minWithOrNull(compareBy<Map.Entry<Pos, Int>> { it.value }.thenBy(placeOrder(m)) { it.key })?.key
         // SIM-36: a target whose base no reachable stand spot touches (it stands on a 1" crate, or beside a wall with the touching spots out of reach)
         // can still be charged: ending within 1" of it completes the charge (Rulebook p.18)
         // and when base contact means walking on round it, the charge stops at the near side: it goes by the shortest route directly towards the target (p.18)
@@ -1539,7 +1565,7 @@ internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng, t: ModelState? =
 internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDive: Boolean, rng: Rng, second: Int = -1, rough: Boolean = false) {
     var t = declared
     var dive = declaredDive
-    var plan: Plan? = chargePlan(m, t, dive, rough = rough)!!
+    var plan: Plan? = chargePlan(m, t, dive, rough = rough) ?: shortCharge(m, t)!!
     act.roughCharge = rough
     val start = m.pos
     val hatred = "charge-of-hatred" in m.def.abilities

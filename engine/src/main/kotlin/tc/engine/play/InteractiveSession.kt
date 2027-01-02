@@ -88,6 +88,9 @@ import tc.engine.sim.chargeSplit
 import tc.engine.sim.chargeBlocks
 import tc.engine.sim.shotsLost
 import tc.engine.sim.chargePlan
+import tc.engine.sim.shortCharge
+import tc.engine.sim.chargeCells
+import tc.engine.sim.onlyFallsShort
 import tc.engine.sim.chargeTests
 import tc.engine.sim.declaredCharge
 import tc.engine.sim.climbs
@@ -1475,8 +1478,8 @@ class InteractiveSession(
     /** MOVE-30: why a way down a trench wall of 3" takes no Injury Roll (Rulebook p.19, p.20), once. */
     private fun wallNote(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan): List<String> =
         (listOf(m.pos) + plan.cells).zipWithNext().firstOrNull { (f, t) -> g.wallDown(f, t, m) }?.let { (f, t) -> listOf(Tr.t("prompt.trench_wall_no_injury_roll", "v" to g.fallOf(f, t, m))) }.orEmpty()
-    private fun mineNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false): List<String> =
-        g.mineRisks(m, plan.cells, later).map { (at, live) -> Tr.t(if (live < 1) "prompt.marker_at" else "prompt.mine_at_injury_roll", "tX" to at.x, "tY" to at.y) }
+    private fun mineNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false, cells: List<Pos> = plan.cells): List<String> =
+        g.mineRisks(m, cells, later).map { (at, live) -> Tr.t(if (live < 1) "prompt.marker_at" else "prompt.mine_at_injury_roll", "tX" to at.x, "tY" to at.y) }
 
     /**
      * MOVE-14 M2: measures a path through ghosts for the active model, one Move (or one Dash when `dash`), from where it stands: each requested point
@@ -1979,7 +1982,7 @@ class InteractiveSession(
             val d = g.shotGap(m, w, e)
             if (w.range != null && d <= w.range + Geometry.EPS && g.shotSees(m, w, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${Names.shown(w.name)} ${g.inch(d)}\""
         }
-        val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && (g.chargePlan(m, it) != null || g.chargePlan(m, it, rough = true) != null) }.map { it.id }.toSet()
+        val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && (g.chargePlan(m, it) != null || g.chargePlan(m, it, rough = true) != null || g.onlyFallsShort(m, it)) }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
         val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, allowance, tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outlines()
         return Preview(m.id, moves, dash, shoot, charge, melee, engaged, reach)
@@ -2640,10 +2643,10 @@ class InteractiveSession(
             val charges = legal.filterIsInstance<Action.Charge>().map {
                 val t = g.model(it.targetId)
                 val best = g.meleeWeapons(m).maxByOrNull { w -> g.cache.get(g.attackContext(m, w, t, charged = true, dive = it.dive || m.divingBonus)).second.pDownOrWorse }
-                val plan = g.chargePlan(m, t, it.dive, rough = it.rough)
+                val plan = g.chargePlan(m, t, it.dive, rough = it.rough) ?: g.shortCharge(m, t)   // RULES-39: declared though it falls short
                 val what = if (it.dive) Tr.t("prompt.diving_charge") else if (it.rough) Tr.t("prompt.charge_over_obstacles") else Tr.t("prompt.charge")
                 val also = if (it.second >= 0) " " + Tr.t("prompt.text_2", "v" to glyph(g.model(it.second)), "v2" to g.model(it.second).def.name, "rule" to Names.rule("Temporal Assassin")) else ""
-                val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t, it.rough)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> (if (it.rough) hazardNotes(g, m, p) else mineNotes(g, m, p)).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
+                val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t, it.rough)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> (if (it.rough) hazardNotes(g, m, p) else mineNotes(g, m, p, cells = chargeCells(p))).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
                     val tests = g.chargeTests(m, t, it.dive, it.rough).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                     o.copy(route = plan.cells, endsAt = g.standAt(plan.cells.last(), m, t.at), routeSplit = g.chargeSplit(m, plan), need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
