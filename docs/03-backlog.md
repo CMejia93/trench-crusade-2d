@@ -12,6 +12,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is; UI items first, Christian 2026-12-24)
 - **APP-290** [Sonnet] (after RULES-42): a spell or ACTION whose Success Roll fails shows the caster's gesture only. Plan: `docs/plans/2027-01-01-app-290-failed-casts-show-it.md`.
+- **APP-262** [Opus]: on Android a cover, "Setting up the table", in place of a black table while the 3D view makes its first picture. Plan: `docs/plans/2027-01-01-app-262-no-black-table-at-the-start.md`.
 - **RULES-39** [Opus] (after RULES-42): a Charge at a visible enemy within 12" can be declared when the way is longer, at 0%. Plan: `docs/plans/2027-01-01-rules-39-charges-that-fall-short.md`.
 - **SCENARIOS-40** [Opus] (not while an AI item measures on the same PC): a trench to raid on each side of the Canal Docks, IX's table, which draws 44% of its games. Plan: `docs/plans/2027-01-01-scenarios-40-canal-docks-raids.md`.
 - **SIM-67** [Opus] (after RULES-42; one thread with the next two, one at a time): in VIII the AI plans its way out of an Ichor Pit before it goes in. Plan: `docs/plans/2027-01-01-ai-items-sim-67-scenarios-39-sim-72.md`.
@@ -23,7 +24,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-103** [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
-- **APP-262** [Opus] (gate: Christian chooses what shows meanwhile, the 2D map or a plain cover): on Android no black table while the 3D view makes its first picture. Plan: `docs/plans/2027-01-01-app-262-no-black-table-at-the-start.md`.
 - **BUILD-3b** [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
 - **APP-55b** [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Waits for Christian: the official PDF links, terms checked; the download itself is built (plan, Execution log of 2026-12-28). Plan: `docs/plans/2026-12-13-pdf-library.md`.
 - **BUILDER-24** [Sonnet] (for later, Christian 2026-12-21; P2 and P3 also need his real export, with a Grand Cannon and a weapon carried twice): the export says what it leaves out, then carries the gun batteries and second copies (P3, BUILDER-32). Done: P1 (2026-12-25). Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.
