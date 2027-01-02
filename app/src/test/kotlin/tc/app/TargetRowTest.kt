@@ -133,7 +133,7 @@ class TargetRowTest {
     }
 
     /** The prompt of an ACTION carried out on an order: nothing but that ACTION. */
-    private fun Prompt.PickAction.ordered(c: tc.engine.sim.Command) = copy(command = c, commandRule = "Slavemaster", charges = emptyList(), casts = emptyList(), dashCells = emptySet(), retreatCells = emptySet(), blockedCasts = emptyList(), blackHeartSin = 0,
+    private fun Prompt.PickAction.ordered(c: tc.engine.sim.Command) = copy(command = c, commandRule = "Slavemaster", charges = if (c == tc.engine.sim.Command.CHARGE) charges else emptyList(), casts = emptyList(), dashCells = emptySet(), retreatCells = emptySet(), blockedCasts = emptyList(), blackHeartSin = 0,
         shoots = if (c == tc.engine.sim.Command.SHOOT) shoots else emptyList(), fights = if (c == tc.engine.sim.Command.FIGHT) fights else emptyList(), moveCells = if (c == tc.engine.sim.Command.MOVE) moveCells else emptySet(),
         ranges = if (c == tc.engine.sim.Command.SHOOT) ranges else emptyList())
 
@@ -142,6 +142,17 @@ class TargetRowTest {
         assertTrue("the row is open without a tap", shown("hud-targets")); assertEquals(1, count("target.entry"))
         tap("target.cancel")
         assertTrue(shown("hud-actionbar")); assertFalse("closed by the player, it stays closed", shown("hud-targets")); assertTrue(shown("hud-command"))
+        d.bar("end"); assertEquals(listOf<Any>(Action.End), d.sent)
+    }
+
+    @Test fun `APP-270 an ordered Charge opens the row with its targets, and its bar has only Charge and Done`() {
+        val d = show { it.ordered(tc.engine.sim.Command.CHARGE).copy(commandRule = "Hegemon's Will") }
+        val p = d.prompt as Prompt.PickAction
+        assertTrue("the row is open without a tap", shown("hud-targets")); assertEquals(1, count("target.entry"))
+        tap("target.cancel")
+        assertFalse("closed by the player, it stays closed", shown("hud-targets")); assertTrue(shown("hud-command"))
+        assertEquals(listOf("eye", "charge", "end"), barButtonsFor(p, d.view, startCtl(p, null), eye = true, switch = true).map { it.id })
+        assertEquals("Hegemon's Will: ${d.view.model(p.active.id)!!.name} charges", commandText(p, d.view))
         d.bar("end"); assertEquals(listOf<Any>(Action.End), d.sent)
     }
 
