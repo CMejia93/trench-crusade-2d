@@ -27,3 +27,15 @@ Written against d8d4cf18. **Model:** [Sonnet]. **Size:** about 45 minutes, one c
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T22:37:00-05:00 | 2027-01-01T22:55:13-05:00 | 18m | 082906d1 | done |
+
+Started 2027-01-01T22:37:00-05:00 · Resolved 2027-01-01T22:55:13-05:00 · Elapsed 18m · Active 18m
+
+## Outcome (2027-01-01)
+**Intent.** A spell or ACTION whose Success Roll fails must not play as if it had worked.
+
+**Applied solution.** `Motion.Special.failed`, set from every roll that plays a held cast picture (`emit`, `riskySuccess` included, which the plan did not list). A failed cast throws nothing, draws only a grey ring on the caster in 2D, sounds like a miss, and the camera stays on the caster. `PROTOCOL` 48; a match saved with 47 still opens. The deed texts are names of the ACTION, so none changed. Tests: `FailedCastTest`, one in `SoundCuesTest`; quick suite, app compile and app tests green. Commit 082906d1.
+
+**Left out.** The plan's look at the web page (2D and 3D) was not done: the 07 smoke step 8b covers it.
+
+**Phone test.** 07 smoke step 8b.
