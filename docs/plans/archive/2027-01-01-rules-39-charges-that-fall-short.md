@@ -26,3 +26,21 @@ Run: `runtests.py --quick --focus`, the app compile, CI.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Jan 1 9:01 PM | 11:40 PM | 2h 39m | 43508f59 | done |
+
+**Resolved:** Jan 1 11:40 PM Lima; **Active:** 26m (from 9:04 PM to 11:17 PM it waited for RULES-42, APP-270 and APP-290, which change the same files).
+
+## Outcome (2027-01-01)
+**Intent:** an enemy in sight within 12" can be charged even when the way to it is longer, as the Rulebook allows (p.18): the Charge falls short but brings the model closer.
+
+**Applied solution:** `shortCharge` (`GameMovement.kt`) finds the clear route up to 24"; `legalActions` offers it when no other Charge at that enemy is open and nobody stands in the way; `doCharge` and `declaredCharge` play it. The preview reads 0% with the line `preview.charge_falls_short` in both catalogs, and counts only the mines a Charge can come to. The AI gives it no value and its Hegemon's Will leaves it out.
+
+**Different from the plan:**
+- **Forced Charges:** Wrathful (Court p.36) and Call of the Flesh (Court p.25) make a model charge the closest enemy, or the caster, and such a Charge now satisfies them. When that leaves nothing else the AI takes it too, so its games can change in that case only.
+- **Speed:** the long search stops as soon as it has its route, and its answer is kept while nothing moves. An average `legalActions` call, listing and taking an ACTION counted, grew 23% on a table four fifths Difficult ground (5.0 to 6.2 ms) and 8% on one two fifths (8.2 to 8.8 ms), on the laptop.
+- `ChargeBlockTest`'s case for `NO_WAY` was the long way over Difficult ground; it is now a target up a 4" drop.
+- `stale check`: small drift only.
+
+**Tests:** three in `ChargeOverObstaclesTest`, one in `ChargeSessionTest`, `ChargeBlockTest` changed. Six seeded AI games, 21 such Charges offered in them, gave the same logs with and without the change (a probe, not committed).
+
+**Left out:** nothing. **Phone test:** none (the line shows in the charge step of the smoke test).
