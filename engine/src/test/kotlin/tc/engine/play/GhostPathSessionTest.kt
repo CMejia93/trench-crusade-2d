@@ -117,4 +117,43 @@ class GhostPathSessionTest {
         failure?.let { throw it }
         assertTrue(checked > 0, "no bound Dash came up")
     }
+
+    /**
+     * APP-295: the hops of the paths through each of [ghosts] (columns of the mover's own row), for a model [id] on ground 4" high cut by a gap down to the table over the
+     * columns 10 to [last], along the whole table or only in the mover's row ([hole]).
+     */
+    private fun hops(id: String, last: Int, hole: Boolean, vararg ghosts: List<Int>): List<List<Hop>> {
+        val s = InteractiveSession(data, Warband("me", listOf(id)), Warband("ai", listOf("azeb-skirmisher")), Scenario.I.withMap(tc.engine.sim.Places.crossroads), 7L, 0, manualDeploy = false).noPause()
+        val done = CountDownLatch(1); var failure: Throwable? = null; var out: List<List<Hop>> = emptyList()
+        s.listener = { p ->
+            when (p) {
+                is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> if (done.count > 0) {
+                    val g = s.state; val m = p.active; val b = g.board; val home = m.at
+                    try {
+                        val w = b.width; val h = b.height
+                        g.board = tc.engine.sim.Board(w, h, List(w * h) { tc.engine.sim.Terrain.OPEN }, List(w * h) { i -> if (i % w in 10..last && (!hole || i / w == 12)) 0 else 4 })
+                        m.pos = tc.engine.sim.Pos(8, 12)
+                        out = ghosts.map { l -> assertNotNull(s.pathPreview(l.map { Pt(it * 100 + 50, 1250) })).also { assertNotNull(it.action) }.hops }
+                    } catch (t: Throwable) { failure = t }
+                    g.board = b; m.at = home
+                    done.countDown(); s.endActivation()
+                }
+                else -> {}
+            }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS)); s.stop()
+        failure?.let { throw it }
+        return out
+    }
+
+    @Test fun `p20 a path says which gaps it goes over, and whether it jumps them`() {
+        fun at(x: Int) = tc.engine.sim.Pos(x, 12)
+        // one leg, then two with the jump in the second, then one that stays on this side
+        val wide = hops("janissary", 11, false, listOf(12), listOf(9, 12), listOf(9))
+        assertEquals(listOf(listOf(Hop(at(9), at(12), true)), listOf(Hop(at(9), at(12), true)), emptyList()), wide)
+        assertEquals(listOf(listOf(Hop(at(9), at(11), false))), hops("lion-of-jabir", 10, false, listOf(11)), "narrower than its base: stepped across")
+        assertEquals(listOf(emptyList()), hops("janissary", 10, true, listOf(11)), "walked round")
+    }
 }

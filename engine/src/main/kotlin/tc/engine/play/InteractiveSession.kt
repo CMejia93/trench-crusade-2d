@@ -112,6 +112,7 @@ import tc.engine.sim.legPlan
 import tc.engine.sim.ROUTE_MARGIN
 import tc.engine.sim.climbsAcross
 import tc.engine.sim.climbsOver
+import tc.engine.sim.jumpsOver
 import tc.engine.sim.riseOf
 import tc.engine.sim.moveCellsH
 import tc.engine.sim.movePlan
@@ -433,12 +434,13 @@ import kotlin.concurrent.Volatile
  * one asked for, on the range of its leg), the last one the end; [far]: a ghost that could not be put near where it was asked (more than 0.5" away, so
  * the screen shows it red). [line]: the polyline from the model through every leg's corners. [legs]: each leg's movement; [total] of [budget], all in
  * hundredths. [notes] and [tests]: the hazards and Risky rolls on the way, leg by leg. [action]: what to send to commit the path, null when a leg has
- * no legal point at all. [chain]: whether another ghost may follow (a bound Dash and Call of the Flesh take none).
+ * no legal point at all. [chain]: whether another ghost may follow (a bound Dash and Call of the Flesh take none). [hops]: the gaps it goes over (APP-295).
  */
 @Serializable data class PathView(
     val points: List<tc.engine.sim.Pt>, val far: List<Boolean>, val line: List<tc.engine.sim.Pt>, val legs: List<Int>, val total: Int, val budget: Int,
     val notes: List<String>, val tests: List<TestView>, val dash: Boolean, val action: Action?,
     val chain: Boolean = true,
+    val hops: List<Hop> = emptyList(),
 ) {
     /** Movement left at the last ghost, in hundredths. */
     val left: Int get() = budget - total
@@ -456,6 +458,9 @@ import kotlin.concurrent.Volatile
     val ruler: String get() = Tr.t("prompt.of", "v" to fmt(total), "v2" to fmt(budget))
     private fun fmt(h: Int): String = (Math.round(h / 10.0) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else Tr.num(it) }
 }
+
+/** APP-295: a step of a path over a gap, from the cell at one edge to the cell at the other. [jump]: a Jump with its Risky roll (Rulebook p.20); else the base just steps across. */
+@Serializable data class Hop(val from: Pos, val to: Pos, val jump: Boolean)
 
 /** An item (weapon, armour, equipment) or ability of a model: the id the info panel looks up, and its name. */
 @Serializable data class ItemRef(val id: String, val name: String)
@@ -1484,6 +1489,7 @@ class InteractiveSession(
         val single = cells != null || (dash && g.dashPrey(m).isNotEmpty())   // a bound Dash or Call of the Flesh takes one ghost only
         val snapped = ArrayList<tc.engine.sim.Pt>(); val far = ArrayList<Boolean>(); val legs = ArrayList<Int>()
         val line = arrayListOf(m.at); val notes = ArrayList<String>(); val tests = ArrayList<TestView>()
+        val crossed = ArrayList<Pair<Pos, Pos>>()
         if (dash && !g.act.dashed) notes += Tr.t("prompt.dash_risky_roll_first_if")
         synchronized(fieldLock) {
             val home = m.at
@@ -1501,6 +1507,7 @@ class InteractiveSession(
                     if (plan != null) {
                         tests += g.routeTests(m, plan, dash && i == 0, options(acting).blackHeartNext && i == 0, options(acting).silverNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                         notes += hazardNotes(g, m, plan, later = i > 0)
+                        if (!g.isFlying(m)) (listOf(m.pos) + plan.cells).zipWithNext().filterTo(crossed) { (f, t) -> cheb(f, t) > 1 && !g.climbsOver(f, t, m) }
                     }
                     left -= cost; from = at
                 }
@@ -1510,7 +1517,7 @@ class InteractiveSession(
         val action: Action? = if (snapped.size != points.size) null else snapped.last().let { end ->
             if (dash) Action.Dash(end.cell, end, snapped.dropLast(1)) else Action.Move(end.cell, end, snapped.dropLast(1))
         }
-        return PathView(snapped, far, line, legs, total, budget, notes.distinct(), tests, dash, action, chain = !single)
+        return PathView(snapped, far, line, legs, total, budget, notes.distinct(), tests, dash, action, chain = !single, hops = crossed.map { (f, t) -> Hop(f, t, g.jumpsOver(f, t, m)) })
     }
 
     /**

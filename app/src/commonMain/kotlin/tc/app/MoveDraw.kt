@@ -115,15 +115,55 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board,
     val legLabels: List<Pair<Offset, String>> = path.view?.takeIf { it.legs.size > 1 }?.let { v ->
         v.legLines.mapIndexed { i, l -> midOf(l) to v.legText(i) + "\"" }
     } ?: emptyList()
-    /** The movement line on the ground for the 3D table, level inside each cell and straight up or down at its sides (inches). */
-    val ground: List<V3> by lazy {
+    /** The line as one motion, and its length inside each cell it crosses. */
+    private val walk by lazy { Motion.Travel(model.id, cells, "move", path.view!!.line) }
+    private val crossed by lazy { FxPose.stretches(path.view!!.line) }
+    private val length by lazy { crossed.sumOf { it.second.toDouble() }.toFloat() }
+    private fun onLine(s: Float): Offset = FxPose.along(walk, s / length).let { (x, y) -> Offset(x, y) }
+    /** APP-295: a gap the line goes over: the stretches of [crossed] at its two edges, and where (inches along the line) it leaves the one and comes to the other. */
+    private class Span(val near: Int, val far: Int, val s0: Float, val s1: Float, val jump: Boolean)
+    private val spans: List<Span> by lazy {
+        val out = ArrayList<Span>(); var next = 0
+        fun at(c: Pos, from: Int) = (from until crossed.size).firstOrNull { crossed[it].first.let { p -> p.x == c.x && p.y == c.y } }
+        for (h in path.view!!.hops) {
+            val far = at(h.from, next)?.let { at(h.to, it + 1) } ?: continue
+            val near = (next until far).last { crossed[it].first.let { p -> p.x == h.from.x && p.y == h.from.y } }
+            val s0 = (0..near).sumOf { crossed[it].second.toDouble() }.toFloat()
+            out += Span(near, far, s0, s0 + (near + 1 until far).sumOf { crossed[it].second.toDouble() }.toFloat(), h.jump)
+            next = far
+        }
+        out
+    }
+    /** The movement line on the 2D map (inches). APP-295: a jump is a low curve to one side, a fifth of its length, since the map has no heights to draw it with. */
+    val flat: List<Offset> by lazy {
         val line = path.view?.line?.takeIf { it.size > 1 } ?: return@lazy emptyList()
-        val walk = Motion.Travel(model.id, cells, "move", line); val st = FxPose.stretches(line); val total = st.sumOf { it.second.toDouble() }.toFloat()
+        val out = ArrayList<Offset>(); var s = 0f; var k = 0
+        val jumps = spans.filter { it.jump }
+        for ((i, p) in line.withIndex()) {
+            if (i > 0) s += line[i - 1].distTo(p).toFloat()
+            while (k < jumps.size && jumps[k].s0 <= s) {
+                val j = jumps[k++]; val a = onLine(j.s0); val b = onLine(j.s1); val side = Offset(a.y - b.y, b.x - a.x) * (4 * JUMP_SIDE)
+                for (n in 0..JUMP_POINTS) { val u = n.toFloat() / JUMP_POINTS; out += a + (b - a) * u + side * (u * (1 - u)) }
+            }
+            if (jumps.none { s > it.s0 && s < it.s1 }) out += p.inches()
+        }
+        out
+    }
+    /** The movement line on the ground for the 3D table, level inside each cell and straight up or down at its sides (inches). APP-295: an arc over a gap that is jumped, straight over one stepped across. */
+    val ground: List<V3> by lazy {
+        if ((path.view?.line?.size ?: 0) < 2) return@lazy emptyList()
+        fun height(i: Int): Double = crossed[i].first.let { cell -> (if (board.inBounds(cell)) cell else cell.flat).let { if (board.inBounds(it)) board.standHeight(it, model.baseMm, model.heightMm).toDouble() else 0.0 } }
         val out = ArrayList<V3>(); var s = 0f
-        for ((cell, len) in st) {
-            val y = (if (board.inBounds(cell)) cell else cell.flat).let { if (board.inBounds(it)) board.standHeight(it, model.baseMm, model.heightMm).toDouble() else 0.0 }
-            for (at in listOf(s, s + len)) FxPose.along(walk, at / total).let { (x, z) -> out += V3(x.toDouble(), y, z.toDouble()) }
-            s += len
+        fun add(at: Float, y: Double) { val p = onLine(at); out += V3(p.x.toDouble(), y, p.y.toDouble()) }
+        for ((i, c) in crossed.withIndex()) {
+            val over = spans.firstOrNull { i > it.near && i < it.far }
+            if (over == null) { add(s, height(i)); add(s + c.second, height(i)) }
+            s += c.second
+            val j = spans.firstOrNull { it.jump && it.near == i } ?: continue
+            // the arc of a throw from one edge to the other, JUMP_TOP over the higher of them
+            val y0 = height(j.near); val y1 = height(j.far); val top = maxOf(y0, y1) + JUMP_TOP
+            val up = kotlin.math.sqrt(top - y0); val down = kotlin.math.sqrt(top - y1)
+            for (n in 1 until JUMP_POINTS) { val u = n.toDouble() / JUMP_POINTS; val d = (up + down) * u - up; add(j.s0 + (j.s1 - j.s0) * u.toFloat(), top - d * d) }
         }
         out
     }
@@ -142,7 +182,13 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board,
     /** The ghosts as standing pictures, for picking in the 3D view; their ids are [GHOST_ID] downwards. */
     val standees by lazy { path.ghosts.mapIndexed { i, g -> TableSprites.standee(GHOST_ID - i, board, g.x / 100.0, g.y / 100.0, model.baseMm, model.heightMm, g.up) } }
 
-    companion object { const val GHOST_ID = -1000 }
+    companion object {
+        const val GHOST_ID = -1000
+        /** APP-295: the line of a jump: its points, how far its top is over the higher edge (inches), and how far to the side it bends on the map (of its length). */
+        const val JUMP_POINTS = 12
+        const val JUMP_TOP = 0.75
+        const val JUMP_SIDE = 0.2f
+    }
 }
 
 /** APP-252: the ghost of [model] at the place being chosen for it, [at]; [lost]: it cannot stand there. */
@@ -204,9 +250,9 @@ internal fun DrawScope.contactMarks(at: List<Pt>, c: Float, least: Float) {
 internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: TextPen, leastMark: Float = 0f) {
     if (ring != null) drawRange(RangeArea(Overlay.PICKED, d.path.ring), ring, c)
     d.circle?.let { (at, r) -> drawCircle(P.gold.copy(alpha = 0.8f), r * c, at * c, style = Stroke(c * 0.04f)) }
-    val w = c * 0.09f; val v = d.path.view
-    if (v != null && v.line.size > 1) {
-        val line = Path().apply { v.line.forEachIndexed { i, p -> val o = p.inches() * c; if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
+    val w = c * 0.09f
+    if (d.flat.size > 1) {
+        val line = Path().apply { d.flat.forEachIndexed { i, p -> val o = p * c; if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
         drawPath(line, P.gold.copy(alpha = 0.95f), style = Stroke(w, pathEffect = if (d.path.dash) PathEffect.dashPathEffect(floatArrayOf(c * 0.3f, c * 0.2f)) else null))
     }
     // the ghosts not measured: waiting for the held one to be let go, or out of reach (red)
