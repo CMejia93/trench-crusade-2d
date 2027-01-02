@@ -253,10 +253,18 @@ internal object WreckShapes {
     private fun Maker.bomb(a: Double, c: Double, h: Double) { rod(a, h + 0.12, c, a, h + 0.3, c, 0.05, 0.1, GREEN, 8); rod(a, h + 0.3, c, a, h + 0.44, c, 0.1, 0.03, GREEN, 8, bare = true); for (t in listOf(0.0, PI / 2)) beam(a - 0.08 * cos(t), c - 0.08 * sin(t), a + 0.08 * cos(t), c + 0.08 * sin(t), 0.02, h, listOf(h + 0.13, h + 0.13), BLACK) }
 
     /** A heavy trench mortar on its plate and bipod; a [wreck] has been blown over, its tube on the ground. */
+    /** An open mouth from one point to another, [r] in radius outside and [bore] inside, black just inside, so that it reads as a hole from afar. */
+    private fun Maker.mouth(a0: Double, h0: Double, c0: Double, a1: Double, h1: Double, c1: Double, r: Double, bore: Double, n: Int) {
+        val l = sqrt((a1 - a0) * (a1 - a0) + (h1 - h0) * (h1 - h0) + (c1 - c0) * (c1 - c0)); val u = Corner((a1 - a0) / l, (h1 - h0) / l, (c1 - c0) / l); val k = 12
+        fun ring(a: Double, h: Double, c: Double, r: Double) = ObstaclePart.Wheel.ring(Corner(a, h, c), u, r, k)
+        val o0 = ring(a0, h0, c0, r); val o1 = ring(a1, h1, c1, r); val i0 = ring(a0, h0, c0, bore); val i1 = ring(a1, h1, c1, bore)
+        for (i in 0 until k) { val j = (i + 1) % k; prism(listOf(o0[i], o0[j], i0[j], i0[i]), listOf(o1[i], o1[j], i1[j], i1[i]), n) }
+        val d = l - 0.05; rod(a0, h0, c0, a0 + u.x * d, h0 + u.y * d, c0 + u.z * d, bore, bore, BLACK, k, bare = true)
+    }
     fun Maker.mortar(oh: Double, wreck: Boolean) {
         if (wreck) {
             rod(-0.5, 0.2, -0.08, -0.47, 0.32, -0.08, 0.48, 0.44, RUST, 10)                                                                   // the plate, torn out of the ground
-            rod(-0.34, 0.5, 0.0, 0.78, 0.78, 0.3, 0.17, 0.16, STEEL, 12); rod(0.7, 0.76, 0.279, 0.86, 0.8, 0.322, 0.198, 0.198, BLACK, 12)
+            rod(-0.34, 0.5, 0.0, 0.64, 0.745, 0.2625, 0.17, 0.16, STEEL, 12); mouth(0.64, 0.745, 0.2625, 0.86, 0.8, 0.3214, 0.198, 0.14, PALE)
             rod(0.3, 0.52, 0.18, 0.5, 0.03, 0.7, 0.04, 0.035, GREEN, 6); rod(0.34, 0.5, 0.18, 0.42, 0.03, -0.42, 0.04, 0.035, GREEN, 6); rod(0.2, 0.635, 0.145, 0.32, 0.665, 0.177, 0.2, 0.2, BLACK, 12)
             crate(-0.1, -0.7, 0.0, 0.5, 0.34, 0.26, WOOD, CANVAS)
             trim { lying(0.4, -0.82, 0.0, 0.09, 0.4, 0.5, GREEN, GREEN); lying(-0.7, 0.5, 0.0, 0.09, 0.4, 0.3, GREEN, GREEN); stick(-0.2, wid + 0.3, 0.5, wid + 0.14, 0.0, 0.035, GREEN); crate(-len - 0.25, 0.1, 0.0, 0.26, 0.4, 0.2, GREEN, STEEL); lying(-0.9, -wid - 0.25, 0.0, 0.09, 0.4, 0.2, GREEN, GREEN) }
@@ -266,7 +274,7 @@ internal object WreckShapes {
         // the tube, its muzzle as high as the piece
         val a1 = 0.44; val h0 = 0.24; val r = 0.18; var h1 = 1.9; repeat(8) { val l = sqrt((a1 + 0.42) * (a1 + 0.42) + (h1 - h0) * (h1 - h0)); h1 = oh - 0.215 * (a1 + 0.42) / l }
         fun on(t: Double) = -0.42 + (a1 + 0.42) * t to h0 + (h1 - h0) * t
-        on(0.98).let { (a, h) -> rod(-0.42, h0, 0.0, a, h, 0.0, r, 0.165, GREEN, 12) }; on(0.93).let { (a, h) -> rod(a, h, 0.0, a1, h1, 0.0, 0.215, 0.215, BLACK, 12) }; on(0.52).let { (a, h) -> val q = on(0.6); rod(a, h, 0.0, q.first, q.second, 0.0, 0.215, 0.215, BLACK, 12) }
+        on(0.88).let { (a, h) -> rod(-0.42, h0, 0.0, a, h, 0.0, r, 0.165, GREEN, 12); mouth(a, h, 0.0, a1, h1, 0.0, 0.215, 0.15, PALE) }; on(0.52).let { (a, h) -> val q = on(0.6); rod(a, h, 0.0, q.first, q.second, 0.0, 0.215, 0.215, BLACK, 12) }
         for (s in BOTH) rod(0.1, 1.14, s * 0.1, 0.86, 0.03, s * 0.56, 0.045, 0.04, GREEN, 8); rod(0.56, 0.468, -0.38, 0.56, 0.468, 0.38, 0.03, 0.03, PALE, 6); rod(0.56, 0.468, 0.0, 0.2, 1.1, 0.0, 0.05, 0.04, PALE, 8)
         trim {
             rod(0.14, 1.06, 0.22, 0.14, 1.06, 0.4, 0.02, 0.02, BLACK, 4); rod(0.14, 1.06, 0.4, 0.14, 1.06, 0.43, 0.1, 0.1, BLACK, 8)

@@ -30,13 +30,14 @@ object BattlefieldPieces {
         return c.build(name, "Gun pit: a field gun 2\" high in a ring of 1\" sandbags, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.GUN_PIT)
     }
 
-    /** APP-299: a heavy machine gun in its pit, 4" x 4", and a trench mortar in its own, 5" x 5": as [fieldGunPit], sandbags on three sides and open at the back. */
+    /** APP-299: a heavy machine gun in its pit, 4" x 5", firing through a 1" gap in the sandbags before it, and a trench mortar in its own, 5" x 5": as [fieldGunPit], sandbags on three sides and open at the back. */
     fun machineGunPit(name: String = "Machine gun pit"): Piece {
-        val c = Canvas(4, 4)
-        c.rect(0, 0, 4, 4)
-        for (i in 0..3) { c.cover(i, 0, 1, Look.SANDBAGS); c.cover(i, 3, 1, Look.SANDBAGS); c.cover(3, i, 1, Look.SANDBAGS) }
-        for (x in 1..2) c.cover(x, 1, 1, Look.GUN)
-        return c.build(name, "Machine gun pit: a machine gun in 1\" sandbags, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.MACHINE_GUN_PIT)
+        val c = Canvas(4, 5)
+        c.rect(0, 0, 4, 5)
+        for (x in 0..3) { c.cover(x, 0, 1, Look.SANDBAGS); c.cover(x, 4, 1, Look.SANDBAGS) }
+        for (y in listOf(1, 3)) c.cover(3, y, 1, Look.SANDBAGS)
+        for (x in 1..2) c.cover(x, 2, 1, Look.GUN)
+        return c.build(name, "Machine gun pit: a machine gun in 1\" sandbags with a gap to fire through, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER, floor = Pavement.CHURNED, dress = Dress.MACHINE_GUN_PIT)
     }
     fun mortarPit(name: String = "Mortar pit"): Piece {
         val c = Canvas(5, 5)

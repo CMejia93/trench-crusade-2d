@@ -143,6 +143,12 @@ class NewTerrainPiecesTest {
         }
     }
 
+    /** APP-299: a machine gun in its pit has open ground before its barrel, out of the pit. */
+    @Test fun aMachineGunFiresOutOfItsPit() {
+        val b = alone(BattlefieldPieces.machineGunPit()); val gun = b.features.single().cells.filter { b.lookAt(it) == Look.GUN }.maxByOrNull { it.x }!!
+        for (i in 1..3) assertEquals(0, b.obstacleAt(Pos(gun.x + i, gun.y)), "$i before it"); for (dy in listOf(-1, 1)) assertEquals(Look.SANDBAGS, b.lookAt(Pos(gun.x + 1, gun.y + dy)))
+    }
+
     /** APP-299: an empty corner among the cells of a siege gun blocks no sight (Rulebook p.15). */
     @Test fun anEmptyCornerOfALargePieceBlocksNoSight() {
         val b = alone(TerrainPieces.wreckedGreatGun()); val w = b.obstacleShapes.wholes.single()
