@@ -37,10 +37,11 @@ object TerrainNames {
 
     /** APP-299: an obstacle that looks like [l] in a piece drawn as [d]. */
     private fun of(l: Look, d: Dress?): String = when (l) {
-        Look.TANK -> when (d) { Dress.LIGHT_TANK -> "piece.light-tank"; Dress.HEAVY_TANK -> "piece.heavy-tank"; Dress.TANK_HUNTER -> "piece.tank-hunter"; else -> of(l) }
+        Look.TANK -> when (d) { Dress.LIGHT_TANK -> "piece.light-tank"; Dress.HEAVY_TANK -> "piece.heavy-tank"; Dress.TANK_HUNTER -> "piece.tank-hunter"; Dress.LANDSHIP_WRECK -> "piece.landship"; else -> of(l) }
         Look.TRUCK -> if (d == Dress.LORRY) "piece.wrecked-lorry" else of(l)
         Look.GUN -> when (d) { Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT -> "piece.wrecked-machine-gun"; Dress.MORTAR, Dress.MORTAR_PIT -> "piece.wrecked-mortar"; Dress.GREAT_GUN, Dress.GREAT_GUN_PIT -> "piece.wrecked-siege-gun"; else -> of(l) }
         Look.BOILER -> when (d) { Dress.FURNACE -> "piece.furnace"; Dress.ENGINE -> "piece.steam-engine"; Dress.PIPES -> "piece.pipes"; else -> of(l) }
+        Look.AMMO -> when (d) { Dress.ROUNDS, Dress.ROUNDS_OPEN -> "piece.cartridge-boxes"; Dress.GRENADES, Dress.GRENADES_OPEN -> "piece.grenade-boxes"; Dress.SHELL_BOXES, Dress.SHELL_BOXES_OPEN -> "piece.shell-boxes"; else -> of(l) }
         else -> of(l)
     }
 

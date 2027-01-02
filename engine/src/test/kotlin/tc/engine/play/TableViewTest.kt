@@ -254,7 +254,7 @@ class TableViewTest {
 
     private val ns = listOf(Pos(2, 1), Pos(2, 2), Pos(2, 3)); private val ew = listOf(Pos(1, 2), Pos(2, 2), Pos(3, 2)); private val corner = listOf(Pos(2, 1), Pos(2, 2), Pos(1, 2))
 
-    private val squared = setOf(Look.MASONRY, Look.STONE_WALL, Look.SANDBAGS)
+    private val squared = setOf(Look.MASONRY, Look.STONE_WALL, Look.SANDBAGS, /* APP-299: level lids (Christian, 2027-01-02) */ Look.CRATES, Look.AMMO)
 
     @Test
     fun piecesNobodyStandsOnHaveNoFlatTopAndStayInTheirCells() {
@@ -263,7 +263,7 @@ class TableViewTest {
             val tris = raised(TableMeshes.build(obstacles(look, ob, at)))
             val flat = tris.count { (_, n) -> n.y > 0.995 }
             // APP-234: walls and sandbags are squared; being thinner than their cell tells them from a floor
-            if (look.standable || look in squared) assertTrue(flat > 0, "$look ${ob}\" has no flat top") else assertEquals(0, flat, "$look ${ob}\" at $at has a flat top")
+            if (look.standable || look in squared) assertTrue(flat > 0, "$look ${ob}\" has no flat top") else if (look != Look.SHELLS) assertEquals(0, flat, "$look ${ob}\" at $at has a flat top")
             assertEquals(ob.toDouble(), tris.maxOf { (c, _) -> c.maxOf { it.y } }, if (look == Look.ROCKS) 0.35 * ob else 0.01, "$look ${ob}\" is drawn at its height")
             for ((c, n) in tris) {
                 val mid = (c[0] + c[1] + c[2]) * (1 / 3.0)

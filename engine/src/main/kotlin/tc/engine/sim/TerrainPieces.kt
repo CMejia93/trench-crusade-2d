@@ -393,6 +393,15 @@ object TerrainPieces {
         return c.build(name, "Crates, 2\" high: Cover, does not block sight")
     }
 
+    /** APP-299: one crate of a kind, 1" high. */
+    fun crate(dress: Dress = Dress.CRATE, name: String = "Crate"): Piece = Canvas(1, 1).also { it.cover(0, 0, 1, Look.CRATES) }
+        .build(name, "Crate, 1\" high: Cover, does not block sight", dress = dress)
+    /** APP-299: crates of all kinds stacked round a corner, 1"-2" high, and a pile of them, its back higher than its front. */
+    fun crateCorner(name: String = "Crates in a corner"): Piece = Canvas(2, 2).also { it.cover(0, 0, 2, Look.CRATES); it.cover(1, 0, 1, Look.CRATES); it.cover(0, 1, 1, Look.CRATES) }
+        .build(name, "Crates, 1\"-2\" high: Cover, does not block sight")
+    fun cratePile(name: String = "Pile of crates"): Piece = Canvas(3, 2).also { c -> for (x in 0..2) c.cover(x, 0, if (x == 1) 2 else 1, Look.CRATES); for (x in 0..1) c.cover(x, 1, 1, Look.CRATES) }
+        .build(name, "Crates, 1\"-2\" high: Cover, does not block sight")
+
     /** A boulder with scree round it: 2" in the middle, 1" at the edge. */
     fun rocks(name: String = "Rocks"): Piece {
         val c = Canvas(3, 2)
@@ -1039,28 +1048,33 @@ object TerrainPieces {
 
     // battlefield clutter (Christian, 2026-12-21: crates, ammunition boxes, spent shells, wrecked transports, tanks and guns)
 
-    /** A supply dump: crates (2"), ammunition boxes and a pile of spent shell cases (1"): Cover, does not block sight, crossed, not stood on. */
+    /** A supply dump: crates (2"), ammunition boxes and a pile of defective shells (1"): Cover, does not block sight, crossed, not stood on. */
     fun supplyDump(name: String = "Supply dump"): Piece {
         val c = Canvas(3, 3)
         c.cover(0, 0, 2, Look.CRATES); c.cover(1, 0, 2, Look.CRATES); c.cover(2, 0, 1, Look.SHELLS)
         c.cover(0, 1, 1, Look.AMMO); c.cover(2, 1, 1, Look.SHELLS)
         c.cover(1, 2, 1, Look.AMMO); c.cover(2, 2, 1, Look.AMMO)
-        return c.build(name, "Crates, ammunition boxes and spent shells, 1\"-2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+        return c.build(name, "Crates, ammunition boxes and defective shells, 1\"-2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
     }
 
     /** Ammunition boxes, 1" high, [len]" long: Cover. */
-    fun ammoBoxes(len: Int = 2, name: String = "Ammunition boxes"): Piece {
+    fun ammoBoxes(len: Int = 2, /** APP-299: which kind; null: a mix. */ dress: Dress? = null, name: String = "Ammunition boxes"): Piece {
         val c = Canvas(len, 1)
         for (x in 0 until len) c.cover(x, 0, 1, Look.AMMO)
-        return c.build(name, "Ammunition boxes, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+        return c.build(name, "Ammunition boxes, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER, dress = dress)
     }
 
-    /** Spent shell cases scattered about, 1" high (the big ones stand upright): Cover. */
-    fun spentShells(name: String = "Spent shells"): Piece {
+    /** Heaps of shells that never went off, 1" high: Cover. */
+    fun defectiveShells(name: String = "Defective shells"): Piece {
         val c = Canvas(3, 2)
         c.cover(0, 0, 1, Look.SHELLS); c.cover(1, 1, 1, Look.SHELLS); c.cover(2, 0, 1, Look.SHELLS)
-        return c.build(name, "Spent shell cases, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+        return c.build(name, "Defective shells, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
     }
+    /** APP-299: the same in one great heap, 2" x 2", and in a row, 3" long. */
+    fun shellHeap(name: String = "Defective shells"): Piece = shellsOn(2, 2, name)
+    fun shellRow(name: String = "Defective shells"): Piece = shellsOn(3, 1, name)
+    private fun shellsOn(w: Int, h: Int, name: String) = Canvas(w, h).also { c -> for (x in 0 until w) for (y in 0 until h) c.cover(x, y, 1, Look.SHELLS) }
+        .build(name, "Defective shells, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
 
     /** A wrecked tank, 4" x 3", its hull and turret 3" high: blocks sight, gives Cover, climbed over (not stood on: it is still burning). The 3D view draws one tank over its cells. */
     fun wreckedTank(name: String = "Wrecked tank"): Piece {
@@ -1112,7 +1126,7 @@ object TerrainPieces {
             statue(StatueFigure.SAINT), statue(StatueFigure.ANGEL, 2, 2, rubble = true), statue(StatueFigure.HORSEMAN, 2, 3),
             sandbagCurve(), sandbagCorner(), sandbagEmplacement(), sandbagRing(), sandbagBank(), rubbleHeap(0), rubbleHeap(1, "Rubble spill"), rubbleHeap(2, "Rubble corner"),
             fallenBeams(), wreckedCart(), redoubt(),
-            cornerRuin("Corner ruin", 1), cornerRuin("Corner ruin", 2), supplyDump(), ammoBoxes(), spentShells(), wreckedTank(), wreckedTransport(), wreckedGun(),
+            cornerRuin("Corner ruin", 1), cornerRuin("Corner ruin", 2), supplyDump(), ammoBoxes(), defectiveShells(), wreckedTank(), wreckedTransport(), wreckedGun(),
         )
     }
 

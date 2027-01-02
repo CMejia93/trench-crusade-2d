@@ -133,6 +133,56 @@ internal object WreckShapes {
         }
     }
 
+    /**
+     * A landship of the first kind, no higher than the other tanks: its tracks run right round the long lozenges of its sides, its guns stand in sponsons out from them, a low cab between
+     * its horns. One sponson has been hit, and a track is off.
+     */
+    fun Maker.landship(oh: Double) {
+        val belt = listOf(-3.3 to 0.03, 2.2 to 0.03, 3.7 to 0.8, 3.93 to 1.14, 3.6 to 1.48, 2.0 to 1.72, -0.6 to 1.72, -3.4 to 1.03, -3.93 to 0.72, -3.85 to 0.4)
+        for (s in BOTH) {
+            fun across(c0: Double, c1: Double, draw: (Double, Double) -> Unit) = draw(minOf(s * c0, s * c1), maxOf(s * c0, s * c1))
+            across(1.3, 1.92) { p, q -> side(p, q, TRACK, *belt.toTypedArray()) }
+            // the plates of its side stand a little in from the track, both faces
+            val inner = belt.map { (a, h) -> a * 0.955 to 0.9 + (h - 0.9) * 0.86 }
+            across(1.92, 1.98) { p, q -> side(p, q, STEEL, *inner.toTypedArray()) }; across(1.25, 1.3) { p, q -> side(p, q, STEEL, *inner.toTypedArray()) }
+            // the shoes of the track, all round it: solid, as they stand out of its edge (p.15: what is drawn hides)
+            for (i in belt.indices) { val (a, h) = belt[i]; val (b, k) = belt[(i + 1) % belt.size]; val l = sqrt((b - a) * (b - a) + (k - h) * (k - h)); val u = (b - a) / l; val v = (k - h) / l
+                if (i != 0) { val n = maxOf(1, (l / 0.3).toInt()); for (j in 0 until n) { if (s > 0 && i == 1 && j > 1) continue; val t = l * (j + 0.5) / n; val x = a + u * t; val y = h + v * t; val g = l / n * 0.4
+                    across(1.27, 1.95) { p, q -> side(p, q, if ((i * 3 + j) % 5 == 0) RUST else PALE_TRACK, x - u * g to y - v * g, x + u * g to y + v * g, x + u * g + v * 0.012 to y + v * g - u * 0.012, x - u * g + v * 0.012 to y - v * g - u * 0.012) } } } }
+                trim { // wheels' hubs, rivets along the plates, a hole with a torn rim
+                for ((a, h, r) in listOf(Triple(3.3, 1.08, 0.2), Triple(-3.3, 0.68, 0.2))) across(1.98, 2.0) { p, q -> if (s > 0) rod(a, h, p, a, h, q, r, r, RUST, 10) else rod(a, h, q, a, h, p, r, r, RUST, 10) }
+                for (k in 0..7) across(1.98, 1.995) { p, q -> val a = -2.9 + k * 0.83; if (a < -1.4 || a > 1.5) box(a, a + 0.05, 0.3, 0.62, p, q, RUST) }
+            }
+            // the sponson: a bevelled box out from the side, its gun in a round shield at the front of it
+            val out = 2.94
+            fun plan(a0: Double, a1: Double, n: Int, vararg of: Pair<Double, Double>) = front(a0, a1, n, *of.map { (c, h) -> s * c to h }.toTypedArray())
+            plan(-1.5, 0.55, STEEL, 1.98 to 0.2, 2.72 to 0.56, out to 0.72, out to 1.3, 1.98 to 1.42)
+            listOf(1.98 to 0.24, 2.5 to 0.52, 2.3 to 1.34, 1.98 to 1.4).let { of -> prism(of.map { (c, h) -> Corner(0.55, h, s * c) }, of.map { (c, h) -> Corner(1.5, 0.84 + (h - 0.84) * 0.5, s * (1.98 + (c - 1.98) * 0.5)) }, STEEL) }
+            if (s < 0) { rod(0.72, 0.5, s * 2.5, 0.72, 1.32, s * 2.5, 0.42, 0.4, GREEN, 10); rod(1.04, 0.96, s * 2.5, 1.3, 0.96, s * 2.52, 0.14, 0.1, RUST, 8); rod(1.3, 0.96, s * 2.52, 1.94, 0.95, s * 2.54, 0.06, 0.055, STEEL, 8, bare = true); rod(1.9, 0.95, s * 2.535, 1.99, 0.95, s * 2.546, 0.08, 0.08, BLACK, 8) }
+            else { rod(0.72, 0.5, s * 2.48, 0.68, 1.2, s * 2.5, 0.4, 0.36, RUST, 10); rod(1.0, 0.84, s * 2.5, 1.9, 0.52, s * 2.62, 0.06, 0.055, STEEL, 8) }          // its gun hangs
+            trim {
+                if (s > 0) across(out, out + 0.012) { p, q -> rod(-0.5, 1.0, if (s > 0) p else q, -0.5, 1.0, if (s > 0) q else p, 0.2, 0.17, BLACK, 7, 0.4) }
+                else across(out, out + 0.012) { p, q -> box(-1.1, -0.5, 0.82, 1.18, p, q, RUST); box(-0.1, 0.25, 1.06, 1.12, p, q, BLACK) }
+            }
+        }
+        // the hull between the tracks, bowed at the nose, and the cab over it
+        side(-1.25, 1.25, STEEL, -3.25 to 0.36, 2.7 to 0.34, 3.42 to 0.9, 3.05 to 1.28, 1.9 to 1.46, -1.4 to 1.46, -3.3 to 0.95)
+        side(-1.05, 1.05, GREEN, 1.15 to 1.46, 2.36 to 1.4, 2.3 to oh - 0.06, 1.2 to oh - 0.06); box(1.16, 2.34, oh - 0.06, oh, -1.09, 1.09, RUST)
+        sloped(1.46, listOf(-1.3, 0.1, -0.7, 0.7), 1.82, listOf(-1.15, 0.0, -0.6, 0.6), STEEL); rod(-0.2, 1.46, 0.92, -1.5, 1.52, 0.92, 0.08, 0.08, RUST, 8)
+        // the beam it was dug out with, still chained across its tracks
+        rod(0.55, 1.85, -1.9, 0.5, 1.85, 1.86, 0.1, 0.1, WOOD, 6)
+        trim {
+            for (c in listOf(-0.62, 0.0, 0.62)) side(c - 0.17, c + 0.17, BLACK, 2.345 to 1.68, 2.365 to 1.68, 2.345 to 1.8, 2.325 to 1.8)                 // the slits of its cab
+            rod(2.95, 1.28, 0.0, 3.14, 1.2, 0.0, 0.16, 0.13, GREEN, 8); rod(3.1, 1.2, 0.0, 3.5, 1.16, 0.06, 0.035, 0.03, BLACK, 6)                              // a machine gun in its nose
+            rod(-0.6, 1.82, 0.0, -0.6, 1.84, 0.0, 0.3, 0.3, BLACK, 10); rod(-0.95, 1.84, 0.0, -0.88, 1.98, 0.0, 0.05, 0.05, PALE, 4)
+            for (c in listOf(-1.6, 1.6)) box(0.4, 0.66, 1.73, 1.97, c - 0.04, c + 0.04, PALE)
+            // the track that came off lies out before it; plates and shells by the sponson
+            links(len + 0.15, 1.62, 0.0, 0.05, 7, 0.6); plate(len + 0.3, -0.8, len + 0.7, -0.3, 0.06, 0.4, RUST); plate(-2.6, 2.5, -2.0, 2.3, 0.05, 0.3, RUST)
+            crate(-2.4, -2.5, 0.0, 0.5, 0.34, 0.26, WOOD, CANVAS); for (i in 0..2) lying(2.5 + i * 0.2, -2.7, 0.0, 0.055, 0.44, 1.4 + 0.15 * i, BRASS, STEEL); disc(2.7, 2.6, 0.2)
+        }
+    }
+    private const val PALE_TRACK = 11
+
     /** A tank hunter: no turret, a long gun through the sloped face of a low armoured box. */
     fun Maker.tankHunter(oh: Double) {
         tracks(1.0, 1.4, listOf(-1.62 to 0.02, 1.36 to 0.02, 1.86 to 0.42, 1.92 to 0.64, 1.72 to 0.86, -1.7 to 0.86, -1.92 to 0.62, -1.88 to 0.38), listOf(-1.25, -0.85, -0.45, -0.05, 0.35, 0.75, 1.15), 0.2, 0.28, listOf(Triple(1.56, 0.54, 0.24), Triple(-1.6, 0.5, 0.24)))

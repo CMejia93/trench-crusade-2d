@@ -12,6 +12,7 @@ import tc.engine.sim.WreckShapes.engine
 import tc.engine.sim.WreckShapes.furnace
 import tc.engine.sim.WreckShapes.greatGun
 import tc.engine.sim.WreckShapes.heavyTank
+import tc.engine.sim.WreckShapes.landship
 import tc.engine.sim.WreckShapes.lightTank
 import tc.engine.sim.WreckShapes.lorry
 import tc.engine.sim.WreckShapes.machineGun
@@ -88,6 +89,13 @@ class ObstacleShapes private constructor(private val b: Board) {
     val wholes: List<WholeObstacle> = b.features.filter { TerrainPieces.StatueFigure.of(it.kind, it.name) == null }.flatMap { f ->
         f.cells.filter { it.up == 0 && b.obstacleAt(it) > 0 && b.lookAt(it) in WHOLE }.groupBy { b.lookAt(it) }.mapNotNull { (look, cells) -> whole(f, look, cells) }
     }
+    /** APP-299: the stores on one cell ([StoreShapes]), turned by a quarter or more as the cell has it. */
+    private fun stores(p: Pos, far: Boolean, look: Look, oh: Double): Maker {
+        val from = if (far) twin(p) else p; val q = (cellHash(from.x, from.y, 8) * 4).toInt().coerceAtMost(3)
+        return Maker(listOf(p), (if (far) q + 2 else q) % 4, b.groundAt(p).toDouble()).also { m -> with(StoreShapes) { m.stores(look, oh, from, b.featureAt(p)?.dress) } }
+    }
+    /** What is drawn only of the stores on [p]: handles, catches, what shows in an open box. */
+    fun trimOf(p: Pos): List<ObstaclePart> = if (b.lookAt(p) in STORES && b.obstacleAt(p) > 0) stores(p, far(p), b.lookAt(p), b.obstacleAt(p).toDouble()).trim else emptyList()
     private val size = b.width * b.height
     private val drawn = HashMap<Pos, List<ObstaclePart>>()
     private val on = arrayOfNulls<Cell>(size); private val decks = arrayOfNulls<Cell>(if (b.decks.isEmpty()) 0 else size)
@@ -321,6 +329,7 @@ class ObstacleShapes private constructor(private val b: Board) {
         private fun barrel(a: Double, y: Double, c: Double, da: Double, dc: Double, len: Double, r: Double, n: Int) { out += ObstaclePart.Barrel(x + s * a, y, z + s * c, s * da, s * dc, len, r, n) }
 
         fun draw(look: Look, oh: Double): List<ObstaclePart> {
+            if (look in STORES) return out.also { it += stores(p, far, look, oh).parts }
             when (look) {
                 Look.BARREL -> {
                     // one barrel to an inch of height, each one on another a little askew; beside some a small one, or one on its side
@@ -329,7 +338,6 @@ class ObstacleShapes private constructor(private val b: Board) {
                     if (j > 0.83) barrel(0.25, g, 0.25, 0.0, 0.0, 0.5, 0.18, 2)
                     else if (j > 0.66) sqrt(0.5).let { d -> barrel(0.25 - 0.17 * d, g + 0.16, 0.25 + 0.17 * d, d, -d, 0.34, 0.16, 3) }
                 }
-                Look.CRATES -> { tilted(-0.44, 0.12, -0.4, 0.16, g, g + oh * 0.55, 0.8, 0); tilted(-0.1, 0.44, -0.08, 0.44, g, g + oh, 0.88, 1) }          // lids askew: crossed, not stood on
                 Look.HEDGE -> run(THIN, 0.18, oh)
                 Look.SANDBAGS -> squared(THIN, oh, oh.coerceAtMost(1.0) * 0.33, 0.3, 1)
                 Look.STONE_WALL -> if (graves(p)) headstone(oh, hash(3)) else squared(THIN, oh, oh * 0.1, 0.22, if (j > 0.5) 2 else 1, 0.1)
@@ -345,19 +353,6 @@ class ObstacleShapes private constructor(private val b: Board) {
                     // a cart on its side: the bed as an upright slab with a broken top, a wheel lying flat in front of it (tilted)
                     slab(ns, -0.5, 0.5, 0.15, 0.25, g, listOf(g + oh * 0.8, g + oh, g + oh * 0.85), 0)
                     if (j > 0.4) drum(-0.18, -0.18, 0.28, g, g + 0.1, 1) else tilted(-0.4, -0.05, -0.4, -0.1, g, g + oh * 0.5, 0.6, 2)
-                }
-                // olive ammunition boxes, one on another, their lids askew
-                Look.AMMO -> { tilted(-0.4, 0.3, -0.3, 0.05, g, g + oh * 0.55, 0.75, 0); tilted(-0.3, 0.38, 0.08, 0.4, g, g + oh, 0.8, 1) }
-                // APP-299: brass cases with their shells in them, two upright, noses up to the full height, one on its side
-                Look.SHELLS -> {
-                    fun shell(a0: Double, y0: Double, c0: Double, a1: Double, y1: Double, c1: Double, r: Double, brass: Int) {
-                        val p = Corner(x + s * a0, y0, z + s * c0); val q = Corner(x + s * a1, y1, z + s * c1); val l = sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) + (q.z - p.z) * (q.z - p.z)); val u = Corner((q.x - p.x) / l, (q.y - p.y) / l, (q.z - p.z) / l)
-                        fun ring(k: Double, r: Double) = ObstaclePart.Wheel.ring(Corner(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k), u, r, 10)
-                        // the end of each that would show as a flat ring is left open, inside the next one
-                        out += ObstaclePart.Prism(ring(0.6, r * 0.8), ring(0.0, r), brass, bare = true); out += ObstaclePart.Prism(ring(0.8, r * 0.74), ring(0.0, r * 0.76), 3, bare = true); out += ObstaclePart.Prism(ring(0.8, r * 0.74), ring(1.0, 1e-4), 3, bare = true)
-                    }
-                    shell(-0.2, g, -0.15, -0.2, g + oh, -0.15, 0.13, 0); shell(0.08, g, -0.22, 0.08, g + oh * 0.84, -0.22, 0.11, 1)
-                    if (ns) shell(0.25, g + 0.1, -0.2, 0.25, g + 0.1, 0.34, 0.1, 2) else shell(-0.2, g + 0.1, 0.25, 0.34, g + 0.1, 0.25, 0.1, 2)
                 }
                 // a fragment of a wreck on a bare cell (a placed piece is one thing, [wholes]): torn plates leaning on each other
                 Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> { tilted(-0.4, 0.1, -0.35, 0.3, g, g + oh, 0.6, 0); tilted(-0.05, 0.42, -0.1, 0.4, g, g + oh * 0.6, 0.5, 1) }
@@ -397,6 +392,7 @@ class ObstacleShapes private constructor(private val b: Board) {
                     rail(0.82, if (j > 0.6) 0.35 else 0.15); rail(0.42, 0.15)
                 }
                 Look.NONE, Look.ROCKS, Look.DEBRIS, Look.CRATE_STACK, Look.WRECK, Look.LEDGE -> {}          // stood on: the whole cell
+                Look.CRATES, Look.AMMO, Look.SHELLS -> {}          // [stores]
             }
             return out
         }
@@ -537,7 +533,7 @@ class ObstacleShapes private constructor(private val b: Board) {
             Look.WAGON -> m.wagon(oh, when (f.dress) { Dress.STORES -> WreckShapes.Load.STORES; Dress.TOOLS -> WreckShapes.Load.TOOLS; else -> WreckShapes.Load.SHELLS })
             Look.BOILER -> when (f.dress) { Dress.FURNACE -> m.furnace(oh); Dress.ENGINE -> m.engine(oh); Dress.PIPES -> m.pipes(oh); else -> m.boiler(oh) }
             Look.WRECK -> if (m.own.size == 6) m.tractor(oh) else m.wreck(oh)                       // five cells: the wreck of a map saved before APP-299
-            Look.TANK -> when (f.dress) { Dress.LIGHT_TANK -> m.lightTank(oh); Dress.HEAVY_TANK -> m.heavyTank(oh); Dress.TANK_HUNTER -> m.tankHunter(oh); else -> { m.tank(oh); m.tankLitter() } }
+            Look.TANK -> when (f.dress) { Dress.LIGHT_TANK -> m.lightTank(oh); Dress.HEAVY_TANK -> m.heavyTank(oh); Dress.TANK_HUNTER -> m.tankHunter(oh); Dress.LANDSHIP_WRECK -> m.landship(oh); else -> { m.tank(oh); m.tankLitter() } }
             Look.TRUCK -> if (f.dress == Dress.LORRY) m.lorry(oh) else m.transport(oh)
             else -> when (f.dress) {
                 Dress.GUN_PIT -> m.fieldGun(oh); Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT -> m.machineGun(oh, !f.dress.pit); Dress.MORTAR, Dress.MORTAR_PIT -> m.mortar(oh, !f.dress.pit)
@@ -826,6 +822,7 @@ class ObstacleShapes private constructor(private val b: Board) {
         private val LINES = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.MASONRY, Look.PLANKS, Look.FENCE)
         private val CURVED = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.MASONRY)
         private val SIDES = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+        internal val STORES = setOf(Look.CRATES, Look.AMMO, Look.SHELLS)
 
         internal fun of(b: Board) = ObstacleShapes(b)
     }

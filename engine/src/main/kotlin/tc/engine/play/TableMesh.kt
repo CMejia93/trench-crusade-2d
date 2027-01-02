@@ -12,6 +12,7 @@ import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.SolidPart
+import tc.engine.sim.StoreShapes
 import tc.engine.sim.Corner
 import tc.engine.sim.ObstaclePart
 import tc.engine.sim.ObstacleShapes
@@ -1351,6 +1352,9 @@ object TableMeshes {
         b.tint = null
     }
 
+    /** APP-299: the tones of [StoreShapes]: olive and its lid, pine, pale pine, battens, iron, rope, brass, steel, dark, straw, three of rust, bottle glass, a driving band, oak. */
+    private val STORES = listOf(0x4A5636, 0x56623E, 0x7A5A34, 0x8E6E42, 0x5A4226, 0x3C3A34, 0x8A7A54, 0xA08040, 0x4E5240, 0x1A1612, 0x9A8850, 0x6A4A36, 0x7E5E44, 0x503A2E, 0x3E5A3A, 0xA08050, 0x54381F)
+
     /** APP-171: the looks whose boards or staves stand upright. */
     private val UPRIGHT = setOf(Look.BARREL, Look.PLANKS)
 
@@ -1412,20 +1416,6 @@ object TableMeshes {
         }
     }
 
-    /** APP-299: the lids of the ammunition boxes stacked in the block [k], with a catch at the front and a rope handle at each end. Small trim, drawn only. */
-    private fun lid(b: Builder, k: ObstaclePart.Slab) {
-        val n = maxOf(1, ((k.tops.min() - k.y0) / 0.55).toInt()); val x0 = minOf(k.x0, k.x1); val x1 = maxOf(k.x0, k.x1); val z0 = k.z0 - k.thick / 2; val z1 = k.z0 + k.thick / 2; val out = 0.012
-        val t0 = if (k.x0 <= k.x1) k.tops.first() else k.tops.last(); val t1 = if (k.x0 <= k.x1) k.tops.last() else k.tops.first()
-        for (i in 0 until n) {
-            fun y(at: Double, top: Double) = k.y0 + (top - k.y0) * (i + at) / n
-            fun rim(at: Double) = listOf(Corner(x0 - out, y(at, t0), z0 - out), Corner(x1 + out, y(at, t1), z0 - out), Corner(x1 + out, y(at, t1), z1 + out), Corner(x0 - out, y(at, t0), z1 + out))
-            fun stud(x: Double, xx: Double, z: Double, zz: Double, lo: Double, hi: Double, rgb: Int) { val of = listOf(x to lo, xx to lo, xx to hi, x to hi); b.prism(of.map { (x, h) -> Corner(x, h, z) }, of.map { (x, h) -> Corner(x, h - 0.01, zz) }, rgb, bare = true) }
-            b.prism(rim(0.74), rim(if (i == n - 1) 0.99 else 0.95), 0x3E4A2E, bare = true, band = i < n - 1); val m = (t0 + t1) / 2; val x = (x0 + x1) / 2
-            for (d in listOf(-0.16, 0.16)) for ((z, zz) in listOf(z0 to z0 - 0.03, z1 to z1 + 0.03)) stud(x + d - 0.03, x + d + 0.03, z, zz, y(0.56, m), y(0.84, m), 0x8A8468)
-            for ((e, t) in listOf(-1.0 to t0, 1.0 to t1)) { val at = if (e < 0) x0 else x1; val of = listOf(k.z0 - 0.09 to 0.42, k.z0 + 0.09 to 0.42, k.z0 + 0.09 to 0.52, k.z0 - 0.09 to 0.52); b.prism(of.map { (z, h) -> Corner(at, y(h, t), z) }, of.map { (z, h) -> Corner(at + e * 0.04, y(h - 0.03, t), z) }, 0x8A7A54, bare = true) }
-        }
-    }
-
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
     private fun prop(b: Builder, board: Board, p: Pos, g: Double, oh: Double) {
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
@@ -1440,10 +1430,14 @@ object TableMeshes {
             is ObstaclePart.Prism -> b.prism(k.near, k.far, rgb[k.n], k.bare); is ObstaclePart.Wheel -> b.wheel(k, rgb[k.n], rgb[k.hub])
             is ObstaclePart.Trunk -> trunk(b, k); is ObstaclePart.Wall -> error("a ruin's")
         } }
-        val slabs = if (look == Look.CRATES || look == Look.AMMO || look == Look.TANK_TRAP) board.obstacleShapes.of(p).filterIsInstance<ObstaclePart.Slab>() else emptyList()
+        val slabs = if (look == Look.TANK_TRAP) board.obstacleShapes.of(p).filterIsInstance<ObstaclePart.Slab>() else emptyList()
         when (look) {
             Look.BARREL -> shape(0x7A4A2C, 0x6B3A22, 0x4F5A4A, 0x6B3A22)
-            Look.CRATES -> { shape(0x7A5A34, 0x8A6A3E); for (k in slabs) battens(b, k, 0x5A4226) }
+            // APP-299: boxes and shells, wood in wood's texture and metal in metal's
+            Look.CRATES, Look.AMMO, Look.SHELLS -> for ((k, t) in (board.obstacleShapes.of(p) + board.obstacleShapes.trimOf(p)).groupBy { it.n in StoreShapes.WOODEN }.toList()) {
+                skinOf(if (k) Look.CRATES else Look.AMMO).let { (t, s0, c) -> b.skin(t, s0, c, turnTop = ns) }
+                for (i in t) if (i is ObstaclePart.Slab) b.slab(i, STORES[i.n]) else if (i is ObstaclePart.Prism) b.prism(i.near, i.far, STORES[i.n], i.bare)
+            }
             Look.CRATE_STACK -> {
                 b.box(cx - 0.42, cx + 0.42, g, g + oh * 0.5, cz - 0.42, cz + 0.42, 0x7A5A34)
                 b.box(cx - 0.42, cx + 0.42, g + oh * 0.5, g + oh, cz - 0.42, cz + 0.42, 0x8A6A3E) // flat top over the whole cell: models stand on it (MOVE-7)
@@ -1478,8 +1472,6 @@ object TableMeshes {
             Look.BUNKS -> shape(0x5E4428, 0x7A5A34)
             Look.BEAMS -> shape(0x3A2A1E, 0x4A3424)
             Look.CART -> shape(0x6A4C2C, 0x3A2A1E, 0x5E4428)
-            Look.AMMO -> { shape(0x4A5636, 0x56623E); for (k in slabs) lid(b, k) }
-            Look.SHELLS -> shape(0xA08040, 0x8A6A34, 0x9A7A3A, 0x4E5240)
             Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> shape(0x4A4A3A, 0x5A3A26)
             Look.PILLAR -> shape(0x8A8276)
             Look.TRUNK -> if (TableLook.of(board) != null) { b.skin(Surface.BARK, Surface.BARK, 0x4A3D30); shape(0x4A3D30, 0x40352A, 0x4A3D30) } else shape(0x4A3B2C, 0x54432F, 0x7A6242, 0x6A5438, 0x3E3226)

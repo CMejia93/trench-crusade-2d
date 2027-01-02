@@ -248,9 +248,9 @@ object Battlefields {
         s(cat("shattered-trunk", "1x1"), 8, 26, "trunk-5"),
     ))
 
-    /** No Man's Land: an assault that stopped here, wrecks in two lines, tank traps, a broken causeway and a landship to climb on. */
+    /** No Man's Land: an assault that stopped here, wrecks in two lines, tank traps, a broken causeway, a landship as low as the tanks and, behind it, a heap of spoil as the high ground (a second level at 5", p.29). */
     val tankGraveyard = field("tank-graveyard", "The Tank Graveyard", listOf("XII", "skirmish"), Setting.CLAY, listOf(
-        s(cat("landship", "1"), 14, 16, "landship"),
+        s(cat("landship", "8x6"), 14, 15, "landship"),
         s(cat("wrecked-tank", "1"), 9, 4, "tank-1"),
         s(cat("wrecked-tank", "1"), 8, 12, "tank-2"),
         s(cat("wrecked-tank", "1"), 10, 23, "tank-3"),
@@ -267,7 +267,8 @@ object Battlefields {
         s(cat("tank-traps", "5"), 21, 10, "traps-4"),
         s(P.of("hamlet-church"), 22, 1, "wall-1"),
         s(P.of("hamlet-house", 2), 8, 30, "wall-2"),
-        s(cat("swamp", "5x4", name = "Flooded ground"), 18, 22, "flood"),
+        s(cat("swamp", "5x4", name = "Flooded ground"), 22, 11, "flood"),
+        s(cat("spoil-heap", "1", 1), 15, 22, "heap"),
         s(P.of("shell-holes-9"), 10, 0, "holes-1"),
         s(P.of("shell-holes-10"), 22, 33, "holes-2"),
         s(cat("wire", "4x2"), 9, 17, "wire"),

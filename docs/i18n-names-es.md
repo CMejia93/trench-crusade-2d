@@ -467,7 +467,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | South gun | Cañón del sur (SCENARIOS-29, to review) | south-gun |
 | South pillbox | Fortín del sur (SCENARIOS-29, to review) | south-pillbox |
 | South-west bastion | Baluarte del suroeste (SCENARIOS-29, to review) | south-west-bastion |
-| Spent shells | Vainas gastadas (SCENARIOS-6, to review) | spent-shells |
+| Defective shells | Proyectiles defectuosos (APP-299, to review) | defective-shells |
 | Spoil bank | Talud de escombros | spoil-bank |
 | Spoil heap | Montón de escombros | spoil-heap |
 | Spoil terrace | Terraza de escombros | spoil-terrace |

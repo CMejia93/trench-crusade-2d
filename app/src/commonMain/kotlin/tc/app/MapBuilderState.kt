@@ -279,6 +279,7 @@ internal fun sizeText(p: Piece): String {
         if (top > 0) Tr.t("ui.maps.size.high", "h" to top) else null,
         key.substringAfter("-gaps", "").toIntOrNull()?.let { Tr.t("ui.maps.size.gaps", "n" to it) },
         if ("-rubble" in key) Tr.t("ui.maps.size.rubble") else null,
+        if (key.endsWith("-open")) Tr.t("ui.maps.size.open") else null,
     )
     return (listOf("${p.w}\" x ${p.h}\"") + more).joinToString(", ")
 }

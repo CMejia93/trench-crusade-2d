@@ -143,7 +143,7 @@ object MapGenerator {
         // SCENARIOS-6: more sandbags, debris and battlefield clutter
         15 -> TerrainPieces.sandbagCurve(); 16 -> TerrainPieces.sandbagEmplacement(); 17 -> TerrainPieces.rubbleHeap(rng.nextInt(3))
         18 -> TerrainPieces.fallenBeams(); 19 -> TerrainPieces.wreckedCart(); 20 -> TerrainPieces.supplyDump(); 21 -> TerrainPieces.ammoBoxes(pick(2, 3))
-        22 -> TerrainPieces.spentShells(); 23 -> TerrainPieces.wreckedGun(); 24 -> TerrainPieces.sandbagBank(pick(4, 6))
+        22 -> TerrainPieces.defectiveShells(); 23 -> TerrainPieces.wreckedGun(); 24 -> TerrainPieces.sandbagBank(pick(4, 6))
         else -> TerrainPieces.ledgeWallV(pick(4, 5))
     } }
 
