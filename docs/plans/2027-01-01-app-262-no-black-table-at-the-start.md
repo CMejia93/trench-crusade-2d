@@ -26,3 +26,4 @@ On Android a plain cover in the background's colour with "Setting up the table",
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-02T04:58:00-05:00 | 2027-01-02T05:17:06-05:00 | 19m | 894604d3 | part: steps 1-4 and the tests, PR 456; wait: the check on a screen (the laptop has no emulator image); stale check: small drift |
