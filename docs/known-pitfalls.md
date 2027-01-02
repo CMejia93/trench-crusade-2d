@@ -27,6 +27,6 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 - Never keep a clone in a folder that OneDrive syncs between PCs: it can corrupt `.git`. The PCs share work only through GitHub.
 
 **Emulator (3D table)**
-- The 3D table black with its rings and panels drawn, mostly on the first opening after a boot, is a late first picture, not a bug: wait up to 15 s, longer while a build runs, before a screenshot. `first frame` in the TC3D log means asked for, not shown (APP-245).
+- Since APP-262 a cover ("Setting up the table") lies over the table until its first picture (`first picture after N ms` in the TC3D log). Before it, or in the map builder: the 3D table black with its rings and panels drawn, mostly on the first opening after a boot, is a late first picture, not a bug: wait up to 15 s, longer while a build runs, before a screenshot. `first frame` in the TC3D log means asked for, not shown (APP-245).
 - Run it with `-gpu host`: with `-gpu swiftshader_indirect` the 3D view is white, green or black, whatever effects are on (APP-202).
 - A straight vertical edge in the middle of the 3D view after a drag is the table's own edge, not a missing half: the camera stops there. Turn the table to check (APP-202).

@@ -13,9 +13,10 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-297, BUILDER-36, SIM-73, RULES-45, MOVE-31, SCENARIOS-41, BUILD-46, TEST-31, DOCS-19.
+Next free: APP-298, BUILDER-36, SIM-73, RULES-45, MOVE-31, SCENARIOS-41, BUILD-46, TEST-31, DOCS-19.
 
 ## Findings
+- **APP-297** (APP-262, read in the code, not run): on Android the map builder's 3D look (`SolidLook`, `MapBuilder.kt`) is black until its first picture, as a match was before APP-262. Likely fix: the same `HdCover` there, by `HdBoardPane`'s `onReady` and `onLost`.
 - **TEST-30** (APP-270, CI run 53239361993; green on a second run): `SavesTest` (`leaveAndLoad`, the match against the AI) failed once in CI with "the save is the newer". Likely cause, read and not run: the test saves and then ends the match, and an autosave still being written at that moment gets a later time (`MatchStore.entry`), so it lists first.
 - **APP-296** (APP-270, seen on the built web page in Spanish): the target row names a spell in English ("Hegemon's Will") where the rest is translated: `spellName` in `Sidebar.kt` ends with the data's own name. Slavemaster's longer Command names may also be cut off in the narrow row, as Hegemon's Will's were (not checked).
 - **APP-263** [QUICK] [Sonnet] (APP-261, seen on the built web page; cause confirmed with a probe in `SoloHostTest`): on the web, after an Undo or a restart no question to the game is answered any more, so no tap or drag lays a move until the page is reloaded and the saved match loaded: the new screen asks before `start()` sends the Undo, `RemoteSession.read` drops the old host's answer (not yet `accepted`) and `asking` stays set for good. Fix: in `play/net/RemoteSession.kt`, `askNext()` returns without sending while `!accepted` (the question stays in `queries`), and `read` calls `askNext()` after a `HostFrame.Hello` has set `accepted`. Test, in `SoloHostTest`: a question asked on an undone session before `start()` and one after its first prompt are both answered; the same after a restart.
