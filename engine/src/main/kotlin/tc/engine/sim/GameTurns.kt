@@ -569,7 +569,7 @@ private fun GameState.openActions(points: Boolean): List<Action> {
     reachable.forEach { out += Action.Move(it) }
     // Slashing Attack (Assassin's Dagger, Sultanate p.8): once it has drawn blood, a Dash ACTION may retreat
     if (command == null && slashDash(m) && db > 0 && !act.heavyShot && isEngaged && !act.ended && !noDash(m)) retreatCellsH(m, db).forEach { out += Action.Retreat(it) }
-    if (command == null && !act.movedOrCharged && !act.heavyShot) {
+    if ((command == null || command == Command.CHARGE) && !act.movedOrCharged && !act.heavyShot) {
         if (!held) {
             if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) && !it.hidden }) {
                 if (envyBlocks(m, e)) continue
@@ -639,7 +639,7 @@ private fun GameState.openActions(points: Boolean): List<Action> {
         (a is Action.Shoot && a.mode == "fullauto") || (a is Action.Fight && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) } }
     // APP-269 (Court p.9): a model carrying out a Command takes that one ACTION. It is not Activated, so no rule about the first ACTION of an Activation binds it.
     if (command != null) {
-        out.retainAll { when (command) { Command.MOVE -> it is Action.Move; Command.FIGHT -> it is Action.Fight && it.weaponId != "trample"; Command.SHOOT -> it is Action.Shoot } }
+        out.retainAll { when (command) { Command.MOVE -> it is Action.Move; Command.CHARGE -> it is Action.Charge; Command.FIGHT -> it is Action.Fight && it.weaponId != "trample"; Command.SHOOT -> it is Action.Shoot } }
         cower()
         out += Action.End
         return out.distinct()

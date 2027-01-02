@@ -131,6 +131,7 @@ internal fun commandText(p: Prompt.PickAction, view: ViewState): String? {
     val rule = ruleName(p.commandRule ?: return null); val name = view.model(p.active.id)?.name ?: p.active.def.name
     return when (p.command ?: return null) {
         tc.engine.sim.Command.MOVE -> Tr.t("card.specials.moves", "spell" to rule, "v" to name)
+        tc.engine.sim.Command.CHARGE -> Tr.t("card.specials.command_charge", "spell" to rule, "model" to name)
         tc.engine.sim.Command.FIGHT -> Tr.t("card.specials.command_fight", "spell" to rule, "model" to name)
         tc.engine.sim.Command.SHOOT -> Tr.t("card.specials.command_shoot", "spell" to rule, "model" to name)
     }

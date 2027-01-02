@@ -238,7 +238,7 @@ class ActivationFlags {
     val surgical = HashSet<Int>()
 }
 /** APP-269: the ACTION a model is ordered to carry out ([ActivationFlags.command]). */
-@Serializable enum class Command { MOVE, FIGHT, SHOOT }
+@Serializable enum class Command { MOVE, CHARGE, FIGHT, SHOOT }
 /** The ACTIONS that Skill & Expertise tells apart; [OWN]: one of the model's Warband Entry. */
 enum class Doing { MOVE, CHARGE, RETREAT, DASH, OWN, OTHER }
 

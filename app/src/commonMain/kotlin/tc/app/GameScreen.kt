@@ -585,10 +585,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             else -> null
         }, prompt)
     }
-    // APP-269: an ordered Fight or Shoot starts at the choice of its target; the shots at a point are told a moment later and join it while nothing is picked.
+    // APP-269: an ordered Fight or Shoot (APP-270: or Charge) starts at the choice of its target; the shots at a point are told a moment later and join it while nothing is picked.
     val ordered = remember { arrayOfNulls<Prompt>(1) }
     LaunchedEffect(ThisPrompt(prompt), pointActs) {
         val p = prompt as? Prompt.PickAction ?: return@LaunchedEffect
+        if (p.command == tc.engine.sim.Command.CHARGE) { if (ordered[0] !== p && p.charges.isNotEmpty() && openTargets(TargetKind.CHARGE)) ordered[0] = p; return@LaunchedEffect }
         if (p.command != tc.engine.sim.Command.FIGHT && p.command != tc.engine.sim.Command.SHOOT) return@LaunchedEffect
         val points = pointActs.any { !it.cast }
         val now = targetNow()

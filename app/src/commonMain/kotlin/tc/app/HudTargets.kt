@@ -319,9 +319,12 @@ internal fun wayVerb(w: TargetWay): String = when (w.action) {
 
 private fun optionIcon(a: Action): String = when (a) { is Action.Shoot -> ActCat.Shoot.icon; is Action.Fight -> ActCat.Fight.icon; else -> ActCat.Charge.icon }
 
+/** APP-270: the spells that order another model about: the name alone would not say what is ordered, also when it is the only way. */
+private val ORDERS = setOf("slavemaster", "hegemons-will")
+
 private fun wayName(w: TargetWay, caster: ModelState?): String {
     w.option?.let { o -> return "${optionIcon(o.action)} ${o.weapon ?: if (o.action is Action.Charge) ActCat.Charge.title else o.label}" + if (o.diving) " · ${Tr.t("ui.game.dive")}" else if ((o.action as? Action.Charge)?.rough == true) " · ${Tr.t("ui.game.overObstacles")}" else "" }
-    w.cast?.let { c -> return if (c.notSimulated != null) "✕ ${c.label}" else "${ActCat.Cast.icon} ${spellName(c.action.spell)}" + cost(c.cost, caster) }
+    w.cast?.let { c -> return if (c.notSimulated != null) "✕ ${c.label}" else "${ActCat.Cast.icon} ${if (c.action.spell in ORDERS) c.label else spellName(c.action.spell)}" + cost(c.cost, caster) }
     w.point?.let { p -> return "◎ ${p.name}" + cost(p.sin, caster) }
     return "✔"
 }

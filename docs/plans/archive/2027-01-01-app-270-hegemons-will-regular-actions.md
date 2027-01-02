@@ -29,3 +29,19 @@ Dirge of the Lost Hegemon p.17: the caster removes INFECTION MARKERS from enemie
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Jan 1 9:02 PM | 10:10 PM | 1h 8m | 79adeffb, 43718691, 5ca68a0e, 8c8a05a2 | done |
+
+**Resolved:** Jan 1 10:10 PM Lima; **Active:** 1h 8m.
+
+## Outcome (2027-01-01)
+**Intent:** Hegemon's Will is ordered as Slavemaster is: pick the Bereaved, pick the Command, then play it as a regular ACTION; you choose whose Infection Marker comes off.
+
+**Applied solution:** engine: `Command.CHARGE` (`openActions` gives only the charges, and no Fight follows), one entry per Command for a human seat in `commands`, and the marker question in `command` (`card.specials.command_marker`), asked before the first step when more than one enemy is infected; the suggestion is the cheapest one, as before. The AI's list and its games are unchanged. `PROTOCOL` 47. App: a commanded Charge opens the target row with its charges, with its own title line.
+
+**Different from the plan:** the Commands have short names in the narrow row ("Hegemon's Will: charge"; the row's head names the Bereaved), since the full sentence was cut off; and an order that is the only one open now says which one it is, for Slavemaster too (`wayName` in `HudTargets.kt`). `stale check`: small drift only.
+
+**Tests:** five in `BlackGrailRulesTest`, two in `TargetRowTest`, `SavedMatchTest` to 46.
+
+**Checked on the built web page (2D, Spanish):** a commanded Charge and a commanded Shoot, each from the cast to the caster going on.
+
+**Left out:** spell names still in English in the target row: APP-296 (finding). **Phone test:** RULES-36, step 3.

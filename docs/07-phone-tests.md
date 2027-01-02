@@ -242,9 +242,10 @@ From: 23f86907.
 1. In the Builder load any New Antioch template. Expect: its note has no "Not simulated" sentence, and no warning names BLAST, CUMBERSOME or PISTOL.
 
 ### RULES-36: the Slavemaster's Commands [PHONE]
-From: PR 246, APP-269. APK and web.
+From: PR 246, APP-269, APP-270. APK and web.
 1. Skirmish with a Praetor or Sorcerer with Slavemaster and a Yoke Fiend within 18": cast it and choose Move. Expect: the camera goes to the Fiend with its movement on; drag it, ✔ (it can go in steps), then Done, and the caster goes on. Another time choose Fight, with an enemy next to the Fiend, and Shoot, with a gun and an enemy in sight. Expect: the row of its targets opens by itself; pick one, then ✔.
 2. End that Activation. Expect: the Fiend can still be activated that Turn.
+3. Skirmish with a Dirge of the Lost Hegemon warband, with a Bereaved within 18" of the Executor and two enemies with Infection Markers: cast Hegemon's Will on the Bereaved. Expect: at most four Commands (move, charge, fight, shoot), then a question of which enemy loses its marker. Choose the charge. Expect: the row of its charges opens by itself, no Fight follows, and the caster goes on.
 
 ### RULES-34: the cards of the kit now played [PHONE]
 From: PR 244, 247, 248 and 250. In the Builder give one model Tartarus Claws (Heretic Legions) and another warband's model the Bestial Skin Cloak.
