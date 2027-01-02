@@ -91,11 +91,27 @@ class ObstacleShapes private constructor(private val b: Board) {
     }
     /** APP-299: the stores on one cell ([StoreShapes]), turned by a quarter or more as the cell has it. */
     private fun stores(p: Pos, far: Boolean, look: Look, oh: Double): Maker {
-        val from = if (far) twin(p) else p; val q = (cellHash(from.x, from.y, 8) * 4).toInt().coerceAtMost(3)
-        return Maker(listOf(p), (if (far) q + 2 else q) % 4, b.groundAt(p).toDouble()).also { m -> with(StoreShapes) { m.stores(look, oh, from, b.featureAt(p)?.dress) } }
+        val from = if (far) twin(p) else p
+        return maker(p, far).also { m -> with(StoreShapes) { m.stores(look, oh, from, b.featureAt(p)?.dress) } }
     }
     /** What is drawn only of the stores on [p]: handles, catches, what shows in an open box. */
-    fun trimOf(p: Pos): List<ObstaclePart> = if (b.lookAt(p) in STORES && b.obstacleAt(p) > 0) stores(p, far(p), b.lookAt(p), b.obstacleAt(p).toDouble()).trim else emptyList()
+    fun trimOf(p: Pos): List<ObstaclePart> = if (b.lookAt(p) == Look.PILLAR && b.obstacleAt(p) > 0) columns(p, far(p), b.obstacleAt(p).toDouble()).trim else if (b.lookAt(p) in STORES && b.obstacleAt(p) > 0) stores(p, far(p), b.lookAt(p), b.obstacleAt(p).toDouble()).trim else emptyList()
+    /** The column on [p]: the kind its piece says, else one kind for the whole piece, by where its first cell (the twin's, on the far half of a mirrored table) is. */
+    private fun columns(p: Pos, far: Boolean, oh: Double): Maker {
+        val f = b.featureAt(p); val first = (f?.cells ?: listOf(p)).map { if (far) twin(it) else it }.minBy { it.y * b.width + it.x }
+        val kind = RuinShapes.COLUMNS.indexOf(f?.dress).takeIf { it >= 0 } ?: ((first.x + 2 * first.y) % RuinShapes.COLUMNS.size)
+        return maker(p, far).also { m -> with(RuinShapes) { m.column(oh, kind) } }
+    }
+    /** APP-299: debris on [p], drawn only: a model stands on it as on the whole cell. */
+    fun debrisOn(p: Pos): List<ObstaclePart.Prism> {
+        val far = far(p); val from = if (far) twin(p) else p; val g = b.groundAt(p).toDouble()
+        val of = maker(p, far).also { m -> with(RuinShapes) { m.debris((from.x + 2 * from.y) % 4) } }.parts.filterIsInstance<ObstaclePart.Prism>()
+        // stretched so that its highest corner is as high as the Cover it gives
+        val k = b.obstacleAt(p) / (of.maxOf { q -> (q.near + q.far).maxOf { it.y } } - g); fun up(c: List<Corner>) = c.map { Corner(it.x, g + (it.y - g) * k, it.z) }
+        return of.map { ObstaclePart.Prism(up(it.near), up(it.far), it.n, it.bare) }
+    }
+    /** A drawing board for the one cell [p], turned by its place, and half a turn more on the far half of a mirrored table. */
+    private fun maker(p: Pos, far: Boolean): Maker { val from = if (far) twin(p) else p; val q = (cellHash(from.x, from.y, 8) * 4).toInt().coerceAtMost(3); return Maker(listOf(p), (if (far) q + 2 else q) % 4, b.groundAt(p).toDouble()) }
     private val size = b.width * b.height
     private val drawn = HashMap<Pos, List<ObstaclePart>>()
     private val on = arrayOfNulls<Cell>(size); private val decks = arrayOfNulls<Cell>(if (b.decks.isEmpty()) 0 else size)
@@ -356,12 +372,7 @@ class ObstacleShapes private constructor(private val b: Board) {
                 }
                 // a fragment of a wreck on a bare cell (a placed piece is one thing, [wholes]): torn plates leaning on each other
                 Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> { tilted(-0.4, 0.1, -0.35, 0.3, g, g + oh, 0.6, 0); tilted(-0.05, 0.42, -0.1, 0.4, g, g + oh * 0.6, 0.5, 1) }
-                Look.PILLAR -> {
-                    // a round column on its foot, snapped off at a slant
-                    fun ring(r: Double, y: Double, slant: Double = 0.0) = List(12) { i -> val t = 2 * PI * i / 12; Corner(x + s * r * cos(t), y - slant * (1 - cos(t)) / 2, z + s * r * sin(t)) }
-                    val foot = minOf(0.24, oh * 0.2); out += ObstaclePart.Prism(ring(0.27, g + foot), ring(0.38, g), 0, bare = true)
-                    out += ObstaclePart.Prism(ring(0.27, g), ring(0.27, g + oh, oh.coerceAtMost(2.0) * 0.15), 0)
-                }
+                Look.PILLAR -> out += columns(p, far, oh).parts
                 Look.TRUNK -> if (b.setting != Setting.PLAIN) shattered(oh) else {
                     // the trunk, split at the top into splinters of uneven length, on the stubs of its roots
                     drum(0.0, 0.0, 0.3, g, g + oh * 0.55, 0); drum(0.02, -0.02, 0.24, g + oh * 0.5, g + oh * 0.74, 1)

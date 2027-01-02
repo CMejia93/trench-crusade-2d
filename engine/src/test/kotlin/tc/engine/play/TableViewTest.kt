@@ -261,7 +261,7 @@ class TableViewTest {
         // SCENARIOS-3: an obstacle that is not standable must not read as a floor; one that is keeps a flat top
         for (look in Look.entries.filter { it != Look.NONE }) for (ob in 1..3) for (at in listOf(ns, ew, corner, listOf(Pos(2, 2)))) {
             val tris = raised(TableMeshes.build(obstacles(look, ob, at)))
-            val flat = tris.count { (_, n) -> n.y > 0.995 }
+            val flat = tris.count { (c, n) -> n.y > 0.995 && (look != Look.PILLAR || c.all { it.y > ob - 0.05 }) }          // APP-299: a column has level ledges, a plinth and a cap, but no level top
             // APP-234: walls and sandbags are squared; being thinner than their cell tells them from a floor
             if (look.standable || look in squared) assertTrue(flat > 0, "$look ${ob}\" has no flat top") else if (look != Look.SHELLS) assertEquals(0, flat, "$look ${ob}\" at $at has a flat top")
             assertEquals(ob.toDouble(), tris.maxOf { (c, _) -> c.maxOf { it.y } }, if (look == Look.ROCKS) 0.35 * ob else 0.01, "$look ${ob}\" is drawn at its height")

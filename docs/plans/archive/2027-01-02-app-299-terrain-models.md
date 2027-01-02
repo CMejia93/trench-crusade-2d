@@ -67,12 +67,23 @@ Christian's second answer: the machine gun pointed through its pit, the mortar's
 - What blocks sight follows where the outline changed: statues (`LandmarkShape`), the landship's sides, the crane's mast and arm (`SolidParts`), shells and columns (`ObstacleShape`). Battens, lids, struts, cables and folds are drawn only; `EyeSeesTest` lets 20 lines of 200 pass through a crane's picture, as for a walkway's rails.
 - **Step 7:** Tank Graveyard 19,530 to 38,834 triangles, its mesh built in 11 ms instead of 6 (JVM, msi); all tables together 524,502 to 671,708. 54 frames a second while the view was dragged on the emulator (not a phone). The opening time in the app was not measured: phone test APP-299.
 
+## Follow-up (2027-01-02, after the merge; Christian, with two photos)
+- **Crates and ammunition boxes:** level tops, as high as their Cover. Five crates (framed, slatted, chest, open, iron-bound), three groups (row, corner, pile); three kinds of ammunition box (cartridge cans, grenade boxes, shell boxes), each shut or open. All are in the catalogue; where a piece names no kind, each cell takes its own by its place, so every table, a saved one too, has the new models without a change to its layout (`StoreShapes.kt`).
+- **Defective shells** (were "Spent shells"; the catalogue key `spent-shells` stays, saved maps hold it): four rusted heaps, and two larger pieces, 2" x 2" and 3" x 1".
+- **Landship:** 8" x 6" and 2" high, its guns in sponsons on its sides, no ladder; blocks sight, gives Cover, climbed over, not stood on, as the tanks. The 5" one (`tallLandship`) is for maps saved before.
+- **Tank Graveyard:** the landship was its only level at 5" or more, which the map rules ask for (p.29), so a 5" spoil heap stands behind it, and the flooded ground moved north to 22, 11. Every table passes the validator.
+- **Columns:** four more kinds (fluted with its capital, brick pier, church pier, drums shaken out of line) beside the plain one, each alone and as a row of three; a column or row that names no kind takes one by its place, the same for the whole piece (`RuinShapes.kt`). They block sight as drawn.
+- **Debris** (and the stones of rubble heaps, ruins and barracks): a low heap with broken wall, roof timbers, dressed stones and bent iron, in four kinds, of what the ruins of the table were built of; before, upright stumps. Drawn only: models stand on it as before. The earth lip of a great crater is as it was.
+- Found by the tests: the map builder let a piece with a solid body under its deck stand over something too high, and the table then could not be built; it refuses that now (`MapEdit.kt`).
+- Network protocol 50: what blocks sight changed.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T07:24:16-05:00 | 2027-01-02T07:55:38-05:00 | 0h 31m | 806eaebe | part: P1 (steps 1 to 5), stale check: no drift; 3,345 engine and 675 app tests green, not merged; gate: does Christian like the vehicles? Left: P2 (steps 6, 7), the 07 smoke step, SIM-72 to measure after this |
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T08:46:00-05:00 | 2027-01-02T09:37:56-05:00 | 0h 51m | ab9c6934 | part: the changes Christian asked for at the gate; 3,348 engine and 675 app tests green, not merged; gate: does Christian like them? Left: P2 (steps 6, 7), the 07 smoke step |
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T09:43:00-05:00 | 2027-01-02T10:24:25-05:00 | 0h 41m | f2d090bd, e2e71626, 159ad546 | done: the second answer, P2 (steps 6, 7); quick suite 3,348 passed and the 2 that failed fixed and green, 675 app tests; seen in the app on the emulator |
+| claude/project-thread-tuwll1 (msi) | 2027-01-02T11:17:00-05:00 | END | DUR | SHA | done: the follow-up after the merge (crates, ammunition boxes, defective shells, low landship, Tank Graveyard); tests: RES |
 
 ## Outcome (2027-01-02)
 **Intent:** 3D terrain models that are less square and richer, with round wheels and no panel through another.

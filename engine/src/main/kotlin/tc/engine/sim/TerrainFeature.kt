@@ -131,7 +131,9 @@ enum class FeatureKind {
     /** APP-299: the kinds of a wreck, a gun, a wagon and a machine ([WreckShapes]): tanks, a lorry; guns as wrecks and in their pits; a gun deck; what a wagon carried; what stands in a factory. */
     LIGHT_TANK, HEAVY_TANK, TANK_HUNTER, LORRY, MACHINE_GUN, MACHINE_GUN_PIT, MORTAR, MORTAR_PIT, GREAT_GUN, GREAT_GUN_PIT, GUN_DECK, STORES, TOOLS, FURNACE, ENGINE, PIPES, SILO, BLAST_FURNACE, WALKWAY,
     /** APP-299: the kinds of ammunition boxes and of crates ([StoreShapes]), and a landship as low as a tank. */
-    ROUNDS, ROUNDS_OPEN, GRENADES, GRENADES_OPEN, SHELL_BOXES, SHELL_BOXES_OPEN, CRATE, CRATE_SLATTED, CRATE_CHEST, CRATE_OPEN, CRATE_BANDED, LANDSHIP_WRECK;
+    ROUNDS, ROUNDS_OPEN, GRENADES, GRENADES_OPEN, SHELL_BOXES, SHELL_BOXES_OPEN, CRATE, CRATE_SLATTED, CRATE_CHEST, CRATE_OPEN, CRATE_BANDED, LANDSHIP_WRECK,
+    /** APP-299: which kind of column. */
+    COLUMN_PLAIN, COLUMN_FLUTED, COLUMN_SQUARE, COLUMN_CLUSTERED, COLUMN_DRUMS;
 
     /** A gun that stands whole in its pit. */
     val pit: Boolean get() = this == GUN_PIT || this == MACHINE_GUN_PIT || this == MORTAR_PIT || this == GREAT_GUN_PIT }

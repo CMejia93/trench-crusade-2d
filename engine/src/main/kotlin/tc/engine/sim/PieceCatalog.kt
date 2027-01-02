@@ -111,6 +111,7 @@ object PieceCatalog {
         /** A line in lengths, whole or with a gap at its second or third cell (keys "5", "5-gap1"). */
         fun gapped(id: String, all: IntRange, shown: Set<Int>, gaps: IntRange, make: (Int, Set<Int>) -> Piece) =
             PieceEntry(id, g, all.flatMap { n -> listOf(size("$n", n in shown) { make(n, emptySet()) }) + gaps.filter { it < n - 1 }.map { k -> size("$n-gap$k", false) { make(n, setOf(k)) } } })
+        fun column(id: String, d: Dress) = PieceEntry(id, g, listOf(size("1") { TP.pillar(d) }, size("3") { TP.columnRowV(3, d) }))
         /** APP-299: ammunition boxes of one kind, two stacks of them, shut or open. */
         fun boxes(id: String, shut: Dress, open: Dress) = PieceEntry(id, g, listOf(size("2") { TP.ammoBoxes(2, shut) }, size("2-open") { TP.ammoBoxes(2, open) }))
         return listOf(
@@ -151,6 +152,8 @@ object PieceCatalog {
             one("rocks", g) { TP.rocks() }, one("debris", g) { TP.debris() },
             one("rubble-heap", g) { TP.rubbleHeap(0) }, one("rubble-spill", g) { TP.rubbleHeap(1, "Rubble spill") }, one("rubble-corner", g) { TP.rubbleHeap(2, "Rubble corner") },
             one("fallen-beams", g) { TP.fallenBeams() },
+            // APP-299: a column of each kind, and a row of three
+            column("column-plain", Dress.COLUMN_PLAIN), column("column-fluted", Dress.COLUMN_FLUTED), column("column-square", Dress.COLUMN_SQUARE), column("column-clustered", Dress.COLUMN_CLUSTERED), column("column-drums", Dress.COLUMN_DRUMS),
             one("pillar", g) { TP.pillar() }, lengths("columns", g, 2..4, setOf(2, 3, 4)) { TP.columnRowV(it) },
         )
     }

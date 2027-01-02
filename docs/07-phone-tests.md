@@ -293,4 +293,4 @@ From: PR 353. On both phones.
 ### APP-299 [PHONE]: the redrawn terrain
 From: 159ad546. On both phones.
 1. Scenario XII, The Tank Graveyard, in 3D, Options > Show timings on. Expect: it opens about as fast as before, and 45 frames a second or more while you drag the view.
-2. Turn the view round a transport and a tank. Expect: round wheels, nothing flickers, no panel goes through another.
+2. Turn the view round a transport, a tank and the landship in the middle. Expect: round wheels, nothing flickers, no panel goes through another.

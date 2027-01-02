@@ -13,6 +13,7 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.SolidPart
 import tc.engine.sim.StoreShapes
+import tc.engine.sim.RuinShapes
 import tc.engine.sim.Corner
 import tc.engine.sim.ObstaclePart
 import tc.engine.sim.ObstacleShapes
@@ -1355,6 +1356,9 @@ object TableMeshes {
     /** APP-299: the tones of [StoreShapes]: olive and its lid, pine, pale pine, battens, iron, rope, brass, steel, dark, straw, three of rust, bottle glass, a driving band, oak. */
     private val STORES = listOf(0x4A5636, 0x56623E, 0x7A5A34, 0x8E6E42, 0x5A4226, 0x3C3A34, 0x8A7A54, 0xA08040, 0x4E5240, 0x1A1612, 0x9A8850, 0x6A4A36, 0x7E5E44, 0x503A2E, 0x3E5A3A, 0xA08050, 0x54381F)
 
+    /** APP-299: the tones of a column ([RuinShapes]): stone, pale stone, the shade in its flutes, brick. */
+    private val COLUMN = intArrayOf(0x8A8276, 0x9A9284, 0x625C52, 0x7E4E3C)
+
     /** APP-171: the looks whose boards or staves stand upright. */
     private val UPRIGHT = setOf(Look.BARREL, Look.PLANKS)
 
@@ -1449,7 +1453,16 @@ object TableMeshes {
                 boulder(b, p, 30, 10, cx + s * 0.27, cz - 0.27, 0.19, g, oh * 0.35, 0x77716A); boulder(b, p, 40, 10, cx - s * 0.26, cz + 0.29, 0.17, g, oh * 0.22, 0x6A655C)
             }
             Look.DEBRIS -> if (board.featureAt(p)?.dress == Dress.CRATER && board.setting == Setting.CHALK) upheaval(b, TableLook.of(board)!!, p, g, oh)
-            else if (TableLook.of(board) != null) {
+            else if (board.featureAt(p)?.dress != Dress.CRATER) {
+                // APP-299: what a building leaves: broken walls, timbers, stones on a low heap, of what the ruins here were built of
+                val ruin = TableLook.of(board)?.ruin; val heap = ruin?.rubble ?: TableLook.Cloth(Surface.RUBBLE, 0x5E5246); val wall = ruin?.wall ?: TableLook.Cloth(Surface.BRICK, 0x7A4A3A)
+                for ((n, t) in board.obstacleShapes.debrisOn(p).groupBy { it.n }.toList().sortedBy { it.first }) {
+                    val (cloth, rgb) = when (n) { RuinShapes.HEAP -> heap to heap.plain; RuinShapes.WALL -> wall to (ruin?.hue ?: wall.plain); RuinShapes.BLOCK -> TableLook.Cloth(Surface.ASHLAR, 0x8A8276).let { it to it.plain }
+                        RuinShapes.WOOD -> TableLook.Cloth(Surface.PLANKS, 0x5E4630).let { it to it.plain }; else -> TableLook.Cloth(Surface.METAL, 0x4A4038).let { it to it.plain } }
+                    b.skin(cloth.surface, cloth.surface, cloth.plain); for (i in t) b.prism(i.near, i.far, rgb, i.bare)
+                }
+                b.solid(x0 + 0.1, cz, x0 + 0.9, cz, 0.66, g, g, g + oh, g + oh)          // the slice under low decks goes through it (APP-246)
+            } else if (TableLook.of(board) != null) {
                 // SCENARIOS-29: clods or stones heaped on each other, one of them as high as the Cover it gives: a great crater's lip of earth, else what the ruins here are made of
                 val place = TableLook.of(board)!!; val heap = if (board.featureAt(p)?.dress == Dress.CRATER) place.a else place.ruin.rubble; b.skin(heap.surface, heap.surface, heap.plain); val at = 0.2 * j - 0.1
                 b.pillow(true, z0 - 0.04, z0 + 1.04, cx + at * 0.5, 1.04, g, oh * 0.45, heap.plain); b.pillow(j > 0.5, (if (j > 0.5) z0 else x0) + 0.02, (if (j > 0.5) z0 else x0) + 0.98, (if (j > 0.5) cx else cz) + at, 0.84, g, oh * 0.78, heap.plain)
@@ -1473,7 +1486,10 @@ object TableMeshes {
             Look.BEAMS -> shape(0x3A2A1E, 0x4A3424)
             Look.CART -> shape(0x6A4C2C, 0x3A2A1E, 0x5E4428)
             Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> shape(0x4A4A3A, 0x5A3A26)
-            Look.PILLAR -> shape(0x8A8276)
+            Look.PILLAR -> for ((brick, t) in (board.obstacleShapes.of(p) + board.obstacleShapes.trimOf(p)).groupBy { it.n == RuinShapes.BRICK }.toList()) {
+                if (brick) b.skin(Surface.BRICK, Surface.BRICK, COLUMN[RuinShapes.BRICK], turnTop = ns) else skinAt(board, p).let { (s, s0, c) -> b.skin(s, s0, c, turnTop = ns) }
+                for (i in t) if (i is ObstaclePart.Slab) b.slab(i, COLUMN[i.n]) else if (i is ObstaclePart.Prism) b.prism(i.near, i.far, COLUMN[i.n], i.bare)
+            }
             Look.TRUNK -> if (TableLook.of(board) != null) { b.skin(Surface.BARK, Surface.BARK, 0x4A3D30); shape(0x4A3D30, 0x40352A, 0x4A3D30) } else shape(0x4A3B2C, 0x54432F, 0x7A6242, 0x6A5438, 0x3E3226)
             Look.TANK_TRAP -> {
                 // girders with a web and two flanges, and the plate that bolts them together

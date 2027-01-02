@@ -420,7 +420,7 @@ class WholePiece private constructor(
                     }
                 } }
                 Dress.ROUNDS, Dress.ROUNDS_OPEN, Dress.GRENADES, Dress.GRENADES_OPEN, Dress.SHELL_BOXES, Dress.SHELL_BOXES_OPEN, Dress.CRATE, Dress.CRATE_SLATTED, Dress.CRATE_CHEST, Dress.CRATE_OPEN, Dress.CRATE_BANDED,
-                Dress.LANDSHIP_WRECK, Dress.LIGHT_TANK, Dress.HEAVY_TANK, Dress.TANK_HUNTER, Dress.LORRY, Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT,
+                Dress.COLUMN_PLAIN, Dress.COLUMN_FLUTED, Dress.COLUMN_SQUARE, Dress.COLUMN_CLUSTERED, Dress.COLUMN_DRUMS, Dress.LANDSHIP_WRECK, Dress.LIGHT_TANK, Dress.HEAVY_TANK, Dress.TANK_HUNTER, Dress.LORRY, Dress.MACHINE_GUN, Dress.MACHINE_GUN_PIT, Dress.MORTAR, Dress.MORTAR_PIT, Dress.GREAT_GUN, Dress.GREAT_GUN_PIT,
                 Dress.GUN_DECK, Dress.STORES, Dress.TOOLS, Dress.FURNACE, Dress.ENGINE, Dress.PIPES -> {}          // all of it is in [tc.engine.sim.ObstacleShapes]
                 Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, Dress.VILLA, Dress.TOWNHOUSE, Dress.STATION, Dress.GRAVES, null -> {}
             }

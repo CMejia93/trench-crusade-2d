@@ -475,17 +475,17 @@ object TerrainPieces {
     }
 
     /** `n` columns in a row, 1" apart: 3" high, the last one snapped off at 1". */
-    fun columnRowV(n: Int = 3, name: String = "Column row"): Piece {
+    fun columnRowV(n: Int = 3, /** APP-299: which kind; null: by its place. */ dress: Dress? = null, name: String = "Column row"): Piece {
         require(n >= 2)
         val c = Canvas(1, 2 * n - 1)
         for (i in 0 until n) c.blocker(0, 2 * i, if (i == n - 1) 1 else 3, Look.PILLAR)
-        return c.build(name, "Row of columns, 3\" high and one snapped off: Cover, blocks sight where they still stand")
+        return c.build(name, "Row of columns, 3\" high and one snapped off: Cover, blocks sight where they still stand", dress = dress)
     }
 
-    fun pillar(name: String = "Pillar"): Piece {
+    fun pillar(dress: Dress? = null, name: String = "Pillar"): Piece {
         val c = Canvas(1, 1)
         c.blocker(0, 0, 3, Look.PILLAR)
-        return c.build(name, "Stone pillar, 3\" high: Cover, blocks sight")
+        return c.build(name, "Stone pillar, 3\" high: Cover, blocks sight", dress = dress)
     }
 
     /** Crates stacked up to 3". */
