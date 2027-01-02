@@ -530,7 +530,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     val rep = enemiesOf(m).minByOrNull { toPoint(it, at) }
     val cap = if (rep == null) 0 else bloodSpendCap(m, w, rep, spec)
     if (rep != null && cap > 0) {
-        val j = (forcedBloodSpend(m, rep, cap) ?: choosers[rep.side]?.spendOnAttackRoll(this, m, w, rep, resolved) ?: 0).coerceIn(0, cap)
+        val j = bloodSpent(rep.side, choosers[rep.side]?.spendOnAttackRoll(this, m, w, rep, resolved) ?: 0, cap)
         if (j > 0) { m.spendMarkers(j); net -= j; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.the_opposing_side_spends_of", "j" to j, "m" to name(m), "j" to j)); rollNote(Tr.t("log.attacks.blood_markers_spent_by_the"), m.def.name, -j) }
     }
     net = blackHeart(m, net, false, title)
@@ -765,8 +765,26 @@ internal fun GameState.envious(a: ModelState, w: WeaponDef) =
 fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc.engine.dice.AttackSpec): Int =
     if (a === dragon || spec.autoHit || t.side == a.side || a.markers <= 0 || envious(a, w) || ("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) 0 else minOf(6, a.markers)
 
-/** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
-internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
+/** Overindulgence (Gluttony, Court p.33): when [side] would spend Blood Markers next to enemy models it must spend as many as it can. It may still spend none (RULES-42). */
+fun GameState.spendsAllOrNone(side: Int): Boolean = sideHas(side, "overindulgence")
+
+/** The Blood Markers spent when [side] answers [asked] with up to [cap] allowed: with Overindulgence any answer above 0 is all of them. */
+internal fun GameState.bloodSpent(side: Int, asked: Int, cap: Int): Int = if (asked > 0 && spendsAllOrNone(side)) cap else asked.coerceIn(0, cap)
+
+/**
+ * The ways [a]'s side may spend the markers on [t] for the Injury Roll of an attack with [w], none first: INJURY DICE, a Bloodbath Roll, or a Bloodbath Roll with INJURY DICE.
+ * With Overindulgence (Court p.33) only none, all as INJURY DICE, or a Bloodbath Roll with all the rest as INJURY DICE.
+ */
+fun GameState.injurySpends(a: ModelState, t: ModelState, w: WeaponDef?): List<InjurySpend> = buildList {
+    add(InjurySpend.NONE)
+    val all = spendsAllOrNone(a.side)
+    for (bath in listOf(false, true)) {
+        val need = if (bath) bloodbathCost(t, a, w) else 0
+        if (need > t.markers) continue
+        val most = if (bathOnly(t)) 0 else t.markers - need
+        for (k in (if (all) most else 0)..most) if (bath || k > 0) add(InjurySpend(k, bath))
+    }
+}
 
 /** Omnia Devoranda (Gluttony, Court p.33): the first Melee Attack of an Activation at a model already Down places a Sin Marker, hit or miss. */
 internal fun GameState.devourDown(a: ModelState, t: ModelState, wasDown: Boolean) {
@@ -912,7 +930,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     if (envious(a, w) && a.blood > 0 && !spec.autoHit && !skipHit && !friendly) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_side_cannot_spend_s", "t" to name(t), "a" to name(a), "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Envious")))
     val bloodCap = if (skipHit || grail == RollResult.CRITICAL) 0 else bloodSpendCap(a, w, t, spec)
     if (bloodCap > 0) {
-        val j = (forcedBloodSpend(a, t, bloodCap) ?: choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0).coerceIn(0, bloodCap)
+        val j = bloodSpent(t.side, choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0, bloodCap)
         if (j > 0) { a.spendMarkers(j); hitNet -= j; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_side_spends_of_s", "t" to name(t), "j" to j, "a" to name(a), "j" to j)); rollNote(Tr.t("log.attacks.blood_markers_spent_by_the"), a.def.name, -j) }
     }
     if (!spec.autoHit && !skipHit) hitNet = blackHeart(a, hitNet, false, "${w.name} -> ${t.def.name}")
@@ -1036,9 +1054,10 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     // The attacking side may spend the target's Blood Markers for +INJURY DICE or a Bloodbath Roll.
     var spend = InjurySpend.NONE
     if (!friendly && t.markers > 0) {
-        val q = if (sideHas(a.side, "overindulgence")) InjurySpend(extraDice = if (bathOnly(t)) 0 else t.markers) else choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
-        val need = if (q.bloodbath) bloodbathCost(t, a, w) else 0
-        if (q.extraDice in 0..(if (bathOnly(t)) 0 else t.markers) && need + q.extraDice <= t.markers) spend = q
+        val q = choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
+        val ways = injurySpends(a, t, w)
+        // Overindulgence (Court p.33): an answer that would spend some of them spends all it can, the same way
+        spend = ways.firstOrNull { it == q } ?: ways.firstOrNull { spendsAllOrNone(a.side) && q != InjurySpend.NONE && it != InjurySpend.NONE && it.bloodbath == q.bloodbath } ?: InjurySpend.NONE
     }
     val bloodbath = spend.bloodbath
     if (bloodbath || spend.extraDice > 0) {

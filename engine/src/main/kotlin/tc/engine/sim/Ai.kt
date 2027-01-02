@@ -469,7 +469,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         var best = 0; var bestScore = 0.0
         val spec = resolved.spec
         val baseline = value(g, target, g.cache.odds(spec), resolved.targetHasTough)
-        for (j in 1..minOf(6, attacker.markers)) {
+        val max = minOf(6, attacker.markers)
+        for (j in (if (g.spendsAllOrNone(target.side)) max else 1)..max) {
             val v = value(g, target, g.cache.odds(spec.copy(hitNet = spec.hitNet - j)), resolved.targetHasTough)
             val score = (baseline - v) - j * markerWorth(g, attacker)
             if (score > bestScore) { bestScore = score; best = j }
@@ -482,7 +483,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         var best = 0; var bestScore = 0.0
         val stake = 0.3 * g.aiWorth(m)           // a failed roll wastes the activation
         val base = SuccessRoll.passChance(dice).toDouble()
-        for (j in 1..minOf(6, m.markers)) {
+        val max = minOf(6, m.markers)
+        for (j in (if (g.spendsAllOrNone(1 - m.side)) max else 1)..max) {
             val score = (base - SuccessRoll.passChance(dice - j).toDouble()) * stake - j * markerWorth(g, m)
             if (score > bestScore) { bestScore = score; best = j }
         }
@@ -497,14 +499,11 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         var best = InjurySpend.NONE
         var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer)
         val bbCost = g.bloodbathCost(target, attacker, weapon)
-        for (bb in listOf(false, true)) {
-            val need = if (bb) bbCost else 0
-            if (need > target.markers) continue
-            for (k in 0..(if (g.bathOnly(target)) 0 else target.markers - need)) {
-                if (!bb && k == 0) continue
-                val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer) - (need + k) * hold
-                if (v > bestScore) { bestScore = v; best = InjurySpend(k, bb) }
-            }
+        for (s in g.injurySpends(attacker, target, weapon)) {
+            if (s == InjurySpend.NONE) continue
+            val spent = s.extraDice + if (s.bloodbath) bbCost else 0
+            val v = injuryValue(g, target, dice + s.extraDice, spec.injMod, s.bloodbath, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer) - spent * hold
+            if (v > bestScore) { bestScore = v; best = s }
         }
         return best
     }

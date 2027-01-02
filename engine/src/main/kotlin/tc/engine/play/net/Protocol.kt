@@ -99,8 +99,10 @@ import tc.engine.sim.Warband
  * 43 (APP-292): [tc.engine.play.Option.endsAt], where a Charge would end. A match saved with 42 still opens.
  * 44 (MOVE-30): stepping 3" down over a low piece is a Fall: both players' apps must find the same routes. A match saved with 43 still opens when it comes back the same.
  * 45 (APP-295): [tc.engine.play.PathView.hops], the gaps a path goes over. A match saved with 44 still opens.
+ * 46 (RULES-42): allOrNone in [tc.engine.play.Prompt.SpendOnAttack], SpendOnTest and SpendOnInjury: Overindulgence is asked about. A match saved with 45 still opens; one with a
+ * Gluttony warband that spent Blood Markers may not.
  */
-const val PROTOCOL = 45
+const val PROTOCOL = 46
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

@@ -55,30 +55,82 @@ class GluttonyTest {
     }
 
     // ---- Overindulgence ------------------------------------------------------------------------------------------------------------------
-    private class Never : BloodChooser {
-        override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int = 0
-        override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend = InjurySpend.NONE
+    /** Answers every question about Blood Markers with [n], or [injury] on an Injury Roll. */
+    private class Wants(val n: Int, val injury: InjurySpend = InjurySpend(n)) : BloodChooser {
+        override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int = n
+        override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend = injury
+        override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int = n
     }
 
-    @Test fun `Overindulgence - the Blood Markers of an enemy attacker must all be spent against its to-hit roll`() {
-        val g = game(Triple(0, data.model("hell-knight"), p(5, 3)), Triple(1, def("hell-knight", gl), p(6, 3)))
-        g.choosers[1] = Never()
-        g.models[0].blood = 3
-        g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), SeededRng(4))
-        assertTrue(g.said("spends 3 of"), "all 3 Blood Markers go although the chooser would spend none")
-        assertEquals(0, g.models[0].blood)
-    }
-
-    @Test fun `Overindulgence - every Blood Marker next to the target must be spent on the Injury Roll`() {
-        var seen = false
-        for (seed in 1..60L) {
-            val g = game(Triple(0, def("hell-knight", gl), p(5, 3)), Triple(1, data.model("hell-knight"), p(6, 3)))
-            g.choosers[0] = Never()
-            g.models[1].blood = 2
-            g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), SeededRng(seed))
-            if (g.said("spends target's Blood Markers")) { assertTrue(g.said("+2 injury dice")); seen = true; break }
+    @Test fun `Overindulgence - against an enemy attacker's to-hit roll, none or all of its Blood Markers (Court p33)`() {
+        fun left(wants: Int, abilities: List<String> = gl): Int {
+            val g = game(Triple(0, data.model("hell-knight"), p(5, 3)), Triple(1, def("hell-knight", abilities), p(6, 3)))
+            g.choosers[1] = Wants(wants)
+            g.models[0].blood = 3
+            g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), ScriptedRng(List(60) { 1 }))
+            return g.models[0].blood
         }
-        assertTrue(seen, "some seed lands a hit")
+        assertEquals(3, left(0), "it may spend none"); assertEquals(0, left(1), "one is all of them"); assertEquals(0, left(3))
+        assertEquals(2, left(1, emptyList()), "another warband spends what it likes")
+    }
+
+    @Test fun `Overindulgence - against a Success Roll that is no attack, none or all (Court p33)`() {
+        fun left(wants: Int): Int {
+            val g = game(Triple(0, data.model("yeoman"), p(5, 3)), Triple(1, def("hell-knight", gl), p(25, 3)))
+            g.choosers[1] = Wants(wants)
+            g.models[0].blood = 3
+            g.testDice(g.models[0], 0, false, "DASH")
+            return g.models[0].blood
+        }
+        assertEquals(3, left(0)); assertEquals(0, left(1))
+    }
+
+    /** The Hell Knight hits a model with [blood] Blood Markers and wants to spend [want]; the line of the log that says what was spent, and the log of the attack. */
+    private fun injury(blood: Int, want: InjurySpend, down: Boolean = false, target: List<String> = emptyList(), chooser: BloodChooser = Wants(0, want)): String? {
+        val g = game(Triple(0, def("hell-knight", gl), p(5, 3)), Triple(1, def("hell-knight", target), p(6, 3)))
+        g.choosers[0] = chooser
+        g.models[1].blood = blood; if (down) g.models[1].status = Status.DOWN
+        g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), ScriptedRng(listOf(4, 4) + List(60) { 2 }))
+        return g.log!!.firstOrNull { "spends target's Blood Markers" in it }
+    }
+
+    @Test fun `Overindulgence - on the Injury Roll, none or all as INJURY DICE (Court p33)`() {
+        assertEquals(null, injury(2, InjurySpend.NONE), "it may spend none")
+        for (k in 1..2) assertTrue("+2 injury dice" in injury(2, InjurySpend(k))!!)
+    }
+
+    @Test fun `Overindulgence - a Bloodbath Roll, with the rest as INJURY DICE (Court p33, Rulebook p22)`() {
+        injury(6, InjurySpend(0, true))!!.let { assertTrue("Bloodbath" in it && "injury dice" !in it, it) }
+        injury(7, InjurySpend(0, true))!!.let { assertTrue("Bloodbath" in it && "+1 injury dice" in it, it) }
+        injury(5, InjurySpend(0, true), down = true)!!.let { assertTrue("Bloodbath" in it && "+2 injury dice" in it, "3 if it is Down: $it") }
+        assertEquals(null, injury(5, InjurySpend(0, true)), "not enough for one")
+        injury(7, InjurySpend(7, false))!!.let { assertTrue("Bloodbath" !in it && "+7 injury dice" in it, "a Bloodbath Roll is a choice: $it") }
+        // markers that pay for a Bloodbath Roll only (Rulebook p.49)
+        injury(7, InjurySpend(0, true), target = listOf("mendelist-chemicals"))!!.let { assertTrue("Bloodbath" in it && "injury dice" !in it, it) }
+        assertEquals(null, injury(5, InjurySpend(5), target = listOf("mendelist-chemicals")))
+    }
+
+    @Test fun `Overindulgence - the AI answers none or all (Court p33)`() {
+        val ai = HeuristicAi(Personality.BALANCED)
+        for (blood in 1..8) {
+            val g = game(Triple(0, def("hell-knight", gl), p(5, 3)), Triple(1, data.model("yeoman"), p(6, 3)))
+            val (a, t) = g.models; t.blood = blood
+            val w = g.meleeWeapons(a).first()
+            val ways = g.injurySpends(a, t, w)
+            assertEquals(listOfNotNull(InjurySpend.NONE, InjurySpend(blood), if (blood >= 6) InjurySpend(blood - 6, true) else null), ways)
+            assertTrue(ai.spendOnInjury(g, a, w, t, cache.get(g.attackContext(a, w, t)).first, false) in ways)
+            val tw = g.meleeWeapons(t).first()
+            assertTrue(ai.spendOnAttackRoll(g, t, tw, a, cache.get(g.attackContext(t, tw, a)).first) in listOf(0, minOf(6, blood)))
+            assertTrue(ai.spendOnTest(g, t, 2, "DASH") in listOf(0, minOf(6, blood)))
+        }
+    }
+
+    @Test fun `Overindulgence - the attacker's preview says none or all (Court p33)`() {
+        val g = game(Triple(0, data.model("yeoman"), p(5, 3)), Triple(1, def("hell-knight", gl), p(6, 3)))
+        val (a, t) = g.models; a.blood = 3
+        val w = g.meleeWeapons(a).first(); val (r, odds) = cache.get(g.attackContext(a, w, t))
+        val text = tc.engine.rules.Explain.attack("t", emptyList(), r, odds).withBlood(g, a, w, t, r).sections.last().lines.joinToString("\n") { it.label }
+        assertTrue("none or all 3" in text, text); assertTrue("2 spent" !in text, text)
     }
 
     // ---- Gluttonous ----------------------------------------------------------------------------------------------------------------------
