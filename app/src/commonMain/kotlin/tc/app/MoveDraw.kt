@@ -96,6 +96,26 @@ internal fun rangeOf(p: Preview): RangeDraw? = if (p.reach.isEmpty()) null else 
 /** MOVE-13: the refused climbs of the mode on (Dash or Move), each with its reason in words. */
 internal fun blockedClimbs(p: Prompt.PickAction, dashOn: Boolean): Map<Pos, String> = if (dashOn) p.reach.dashBlocked else p.reach.moveBlocked
 
+/**
+ * APP-312: the line of a FLYING model's [travel] on the 3D table (inches): samples of the very way the figure will be played (TravelWay: an arc over what
+ * it crosses, level under a roof or a deck), evenly spaced along the ground, a point about every [FLIGHT_STEP] inches.
+ */
+internal fun flightLine(board: Board, travel: Motion.Travel, model: ModelView): List<V3> {
+    val line = if (travel.pts.size > 1) travel.pts else travel.path.map { Pt.centreOf(it) }
+    val n = maxOf(FLIGHT_POINTS, kotlin.math.ceil(line.zipWithNext { a, b -> a.distTo(b) }.sum() / FLIGHT_STEP).toInt())
+    val way = FxPose.way(board, travel, model.baseMm, model.heightMm, flying = true)
+    return (0..n).map { i -> way.at(i.toFloat() / n).let { V3(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) } }
+}
+private const val FLIGHT_POINTS = 24
+private const val FLIGHT_STEP = 0.25
+
+/** APP-312: the point of [RouteDraw.flight] where plain movement ends: at the same share of its length as the first [RouteDraw.split] cells are of the route's. */
+internal fun flightSplit(r: RouteDraw): Int {
+    val legs = (listOf(r.start) + r.cells).zipWithNext { a, b -> Pt.centreOf(a).distTo(Pt.centreOf(b)).toDouble() }
+    val all = legs.sum()
+    return if (all <= 0.0) r.flight.lastIndex else kotlin.math.round(legs.take(r.split).sum() / all * r.flight.lastIndex).toInt()
+}
+
 /** The path being laid, for both views: the model whose ghosts stand on it, the ladders on its line and the ruler's words. */
 internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board, models: List<ModelView> = emptyList()) {
     /** APP-292: where the ghost under the finger, else the last one, touches a base or terrain; none when it is out of reach. */
@@ -149,9 +169,10 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board,
         }
         out
     }
-    /** The movement line on the ground for the 3D table, level inside each cell and straight up or down at its sides (inches). APP-295: an arc over a gap that is jumped, straight over one stepped across. */
+    /** The movement line on the ground for the 3D table, level inside each cell and straight up or down at its sides (inches). APP-295: an arc over a gap that is jumped, straight over one stepped across. APP-312: a FLYING model's is its flight ([flightLine]), one arc over all its ghosts. */
     val ground: List<V3> by lazy {
         if ((path.view?.line?.size ?: 0) < 2) return@lazy emptyList()
+        if (model.flying) return@lazy flightLine(board, walk, model)
         fun height(i: Int): Double = crossed[i].first.let { cell -> (if (board.inBounds(cell)) cell else cell.flat).let { if (board.inBounds(it)) board.standHeight(it, model.baseMm, model.heightMm).toDouble() else 0.0 } }
         val out = ArrayList<V3>(); var s = 0f
         fun add(at: Float, y: Double) { val p = onLine(at); out += V3(p.x.toDouble(), y, p.y.toDouble()) }

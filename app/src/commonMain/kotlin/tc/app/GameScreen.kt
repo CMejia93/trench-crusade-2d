@@ -1495,18 +1495,21 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val overMap = tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), if (wide && (infoOn || rollOn)) grid.side.value.toDouble() else 0.0,
             (grid.panelTop + if (wide) 0.dp else if (statModel != null) HudGrid.SUMMARY_H else 0.dp).value.toDouble(), menusW.value.toDouble(), (grid.panelBottom + menusH).value.toDouble())
         val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
-        val routeDraw: RouteDraw? = if (acting) null else pendingMove?.takeIf { it.path == null }?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"", ladders = s.state.board.laddersOn(listOf(pm.from) + pm.cells)) }
+        // APP-312: a FLYING mover's route is drawn as its flight
+        fun flight(id: Int?, cells: List<Pos>): List<tc.engine.play.V3> = view.models.firstOrNull { it.id == id && it.flying }
+            ?.let { flightLine(s.state.board, tc.engine.sim.Motion.Travel(it.id, cells, "charge"), it) }.orEmpty()
+        val routeDraw: RouteDraw? = if (acting) null else pendingMove?.takeIf { it.path == null }?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"", ladders = s.state.board.laddersOn(listOf(pm.from) + pm.cells), flight = flight(view.activeId, listOf(pm.from) + pm.cells)) }
             ?: shownOption?.takeIf { it.route != null }?.let { o ->
                 // APP-292: and where it would end, with what it would touch there
                 val m = view.models.firstOrNull { it.id == (prompt as Prompt.PickAction).active.id }
                 val touches = remember(o.endsAt, view.models) { o.endsAt?.let { g -> m?.let { tc.engine.play.BaseContacts.of(s.state.board, view.models, it.id, g, it.baseMm, it.heightMm) } }.orEmpty() }
-                RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!), ghost = o.endsAt, model = m, contacts = touches)
+                RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!), ghost = o.endsAt, model = m, contacts = touches, flight = flight(m?.id, listOf(prompt.active.pos) + o.route!!))
             }
             // APP-119: the way to the cell under the mouse, faded
-            ?: hoverRoute?.takeIf { hoverTo != null }?.cells?.let { cells -> RouteDraw((prompt as Prompt.PickAction).active.pos, cells, cells.size, "${hoverRoute.cost}\"", faded = true, ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + cells)) }
+            ?: hoverRoute?.takeIf { hoverTo != null }?.cells?.let { cells -> RouteDraw((prompt as Prompt.PickAction).active.pos, cells, cells.size, "${hoverRoute.cost}\"", faded = true, ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + cells), flight = flight(prompt.active.id, listOf(prompt.active.pos) + cells)) }
             // APP-40: the enemy's charge at your Skirmisher, while you decide whether (and where) it evades
-            ?: (prompt as? Prompt.EvadeChoice)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargeSplit, "${e.chargeNeed}\"", arrow = true) }
-            ?: (prompt as? Prompt.EvadeWhere)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargePath.size - 1, "", arrow = true, faded = true) }
+            ?: (prompt as? Prompt.EvadeChoice)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargeSplit, "${e.chargeNeed}\"", arrow = true, flight = flight(e.charger.id, e.chargePath)) }
+            ?: (prompt as? Prompt.EvadeWhere)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargePath.size - 1, "", arrow = true, faded = true, flight = flight(e.charger.id, e.chargePath)) }
         // What the ground does (Difficult and Dangerous ground, cover, sheer edges; the heights always show, APP-205) is shown only while the player is planning a move: a Move or Dash button was
         // pressed, a route waits for confirmation, a Charge is locked in, a charge can wrap round its target, or a unit's reach is being previewed.
         val showProps = tc.engine.play.TerrainView.propsVisible(prompt, armed, pendingMove != null, moveIntent, legend = false, previewing = preview != null)
