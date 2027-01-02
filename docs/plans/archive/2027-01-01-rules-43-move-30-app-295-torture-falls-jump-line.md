@@ -81,7 +81,34 @@ Commit: `APP: APP-295 the movement line arcs over a gap that is jumped`.
 **MOVE-30**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T18:23:25-05:00 | 2027-01-01T18:50:17-05:00 | 27m | de7f65b4 | done; amended |
+
+Started 2027-01-01T18:23:25-05:00 · Resolved 2027-01-01T18:50:17-05:00 · Elapsed 27m · Active 27m
 
 **APP-295**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T18:50:17-05:00 | 2027-01-01T19:10:37-05:00 | 20m | 0a84bde3 | done (Opus, tagged Sonnet) |
+
+Started 2027-01-01T18:50:17-05:00 · Resolved 2027-01-01T19:10:37-05:00 · Elapsed 20m · Active 20m
+
+## Outcome: MOVE-30 and APP-295 (2027-01-01)
+
+**Intent.** Every way down of 3" that the book calls a Fall takes its Injury Roll, and a trench wall says why it takes none. The line of a move shows a jump as a jump.
+
+**Applied solution.**
+- MOVE-30 (de7f65b4): `fallOf` counts a step down onto a piece nobody can stand on to the ground under it. Move, Dash, Retreat, Charge, jumps and forced moves all use it. A model taken Down there lies at the foot of the edge (`landAtFoot`). A step down a 3" trench wall is named in the preview and in the log, English and Spanish.
+- APP-295 (0a84bde3): `PathView.hops`; `PathDraw` draws an arc over a jumped gap on the 3D table, a straight line over a narrow one, and a side curve on the 2D map.
+
+**Different from the plan.**
+- MOVE-30 raises `PROTOCOL` too (44), so APP-295 is 45 and RULES-42 takes the next number.
+- Forced moves use `fallOf` as well: the landing works for them, so there is no finding.
+- A Diving Charge needs room for the base where it lands. A Fall already counted to the ground is not counted again on the next step.
+- `BloodFrenzyPromptTest` moved from seed 14 to 15. Checked first: the games part at a Charge whose clear route had gone 3" down over a low piece, which is this rule.
+- Steps that are a Fall now, by map: crossroads 46, villa 56, town-square 64, factory 36, train-station 28, canal-docks 3, gun-line 21, command-post 33, tank-graveyard 2, broken-fort 19, mine-crater 10, pilgrim-shrine 8, trench-line 28, derailed-train 34, scorched-fields 28, weeping-quarry 40, gas-line 56, burnt-convoy 28, angels-rest 28, four-towers 54, buried-sap 60, smoke-hollow 26.
+
+**Checked.** The quick focus run on MOVE-30: 3,304 passed and the one seed above failed, mended since. Then, with both items, the classes touched, the slow `HumanMoveStressTest` and all the app host tests: 762 passed. Emulator, The Broken Fort: a jump from a 5" tower to a 3" bank, as an arc in 3D and a side curve in 2D; the model was put beside the gap by a throwaway build. The trench wall note was not looked at on screen, only tested.
+
+**Left out.** Nothing.
+
+**Phone test.** None (smoke step 5).

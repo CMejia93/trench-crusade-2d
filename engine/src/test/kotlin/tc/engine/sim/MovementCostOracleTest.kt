@@ -73,6 +73,33 @@ class MovementCostOracleTest {
         return trenchWall || bankSide
     }
 
+    /**
+     * MOVE-30: a Jump Down of 3" or more (Rulebook p.20), counted to the first surface a model can occupy: the ground under an obstacle nobody stands on. Not down a trench wall of
+     * up to 3" (p.19), a ladder or the side of an embankment. [tops]: the rule before, which stopped at the top of the obstacle.
+     */
+    private fun fallsDown(b: Board, from: Pos, to: Pos, mm: Int, tops: Boolean = false): Boolean {
+        val lands = if (!tops && b.obstacleAt(to) > 0 && !b.lookAt(to).standable && b.standHeight(to, mm) == b.heightAt(to) && b.heightAt(to) < b.standHeight(from, mm)) b.groundAt(to) else b.standHeight(to, mm)
+        val down = b.standHeight(from, mm) - lands
+        return down >= 3 && !(down == 3 && trenchSide(b, from, to, mm)) && !b.ladderBetween(from, to) && !openSide(b, from, to, mm)
+    }
+
+    @Test fun everyStepDownOnEveryMapFallsAsTheBookSays() {
+        val changed = LinkedHashMap<String, Int>(); var fallen = 0
+        for (l in Maps.all) {
+            val b = flatBoard(l); val g = game(b, "janissary", Pos(1, 1), Pos(b.width - 1, b.height - 1)); val m = g.models[0]; val mm = g.baseMm(m)
+            for (i in 0 until b.width * b.height) for (to in b.neighbors(Pos(i % b.width, i / b.width))) {
+                val from = Pos(i % b.width, i / b.width)
+                if (!b.passable(from) || !b.passable(to)) continue
+                val want = fallsDown(b, from, to, mm)
+                assertEquals(want, g.falls(from, to, m), "${l.id} $from -> $to")
+                if (want) fallen++
+                if (want != fallsDown(b, from, to, mm, tops = true)) changed.merge(l.id, 1, Int::plus)
+            }
+        }
+        println("MOVE-30 steps that are a Fall now, by map: $changed")
+        assertTrue(fallen > 1000, "$fallen falls")
+    }
+
     /** SCENARIOS-25: a side of an embankment is Open terrain (Rulebook p.84): like a ladder, no Climb, and its height up or down. */
     private fun openSide(b: Board, from: Pos, to: Pos, mm: Int): Boolean {
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)

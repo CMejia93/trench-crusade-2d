@@ -97,8 +97,10 @@ import tc.engine.sim.Warband
  * 42 (APP-288): [tc.engine.sim.Motion.Travel.target], and [HostFrame.LookEvent] before every roll with no animation. A match saved with 41 still opens; one with a Wrack with Pain,
  * whose roll now names the model it is made for, may not.
  * 43 (APP-292): [tc.engine.play.Option.endsAt], where a Charge would end. A match saved with 42 still opens.
+ * 44 (MOVE-30): stepping 3" down over a low piece is a Fall: both players' apps must find the same routes. A match saved with 43 still opens when it comes back the same.
+ * 45 (APP-295): [tc.engine.play.PathView.hops], the gaps a path goes over. A match saved with 44 still opens.
  */
-const val PROTOCOL = 43
+const val PROTOCOL = 45
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

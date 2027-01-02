@@ -218,14 +218,14 @@ class ClimbCostTest {
     // ---- MOVE-29 (Rulebook p.19, p.30): every way over more than 1" is a Climb with its roll ----
     /**
      * A table drawn in rows: `.` ground, `1` to `4` masonry of that height and `s` sandbags (1"), none of them stood on; `C` a crate stack of 2", stood on; `a` and `b` raised
-     * ground of 1" and 2". Seven equal rows when only one is given.
+     * ground of 1" and 2", `c` and `d` of 3" and 4"; `k` a crate stack of 1", stood on. Seven equal rows when only one is given.
      */
     private fun drawn(vararg rows: String): Board {
         val r = if (rows.size == 1) List(7) { rows[0] } else rows.toList()
         val all = r.joinToString("")
-        return Board(r[0].length, r.size, all.map { if (it in "1234sC") Terrain.BLOCKER else Terrain.OPEN }, all.map { when (it) { 'a' -> 1; 'b' -> 2; else -> 0 } },
-            obstacles = all.map { when (it) { in '1'..'4' -> it - '0'; 's' -> 1; 'C' -> 2; else -> 0 } },
-            looks = all.map { when (it) { in '1'..'4' -> Look.MASONRY; 's' -> Look.SANDBAGS; 'C' -> Look.CRATE_STACK; else -> Look.NONE } })
+        return Board(r[0].length, r.size, all.map { if (it in "1234sCk") Terrain.BLOCKER else Terrain.OPEN }, all.map { when (it) { 'a' -> 1; 'b' -> 2; 'c' -> 3; 'd' -> 4; else -> 0 } },
+            obstacles = all.map { when (it) { in '1'..'4' -> it - '0'; 's', 'k' -> 1; 'C' -> 2; else -> 0 } },
+            looks = all.map { when (it) { in '1'..'4' -> Look.MASONRY; 's' -> Look.SANDBAGS; 'C', 'k' -> Look.CRATE_STACK; else -> Look.NONE } })
     }
     private fun GameState.rolls(plan: GameState.Plan) = routeTests(models[0], plan, dash = false).map { it.first }
     /** The mover at [at] of a Yeoman and an enemy at [foe]. */
@@ -310,5 +310,81 @@ class ClimbCostTest {
             val plan = assertNotNull(g.movePlanH(m, Pos(9, 3), budget = 900), row)
             assertTrue(g.planHazards(m, plan).isEmpty(), "$row: each step is 1\""); assertEquals(500, plan.len, row)
         }
+    }
+
+    // ---- MOVE-30 (Rulebook p.20): "if a model Jumps Down 3\" or more, it counts as Falling": stepping on a low piece at the foot changes nothing ----
+    private fun GameState.injuries() = log!!.count { "INJURY" in it }
+    private val lowPieces = listOf("cccccs..........", "ccccc2..........", "cccccss.........")
+
+    @Test fun `p20 down 3 inches over sandbags or a barrel is one Fall, in a Move, a Dash and a Retreat`() {
+        for (row in lowPieces) {
+            val g = game(drawn(row), at = Pos(3, 3)); val m = g.models[0]
+            for (dash in listOf(false, true)) {
+                val plan = assertNotNull(g.movePlanH(m, Pos(8, 3), budget = 600, dash = dash), row)
+                assertEquals(listOf(Pos(4, 3) to Pos(5, 3)), g.planHazards(m, plan), "$row: the fall, once"); assertEquals(3, g.fallOf(Pos(4, 3), Pos(5, 3), m))
+            }
+            g.apply(Action.Move(Pos(8, 3)), ScriptedRng(listOf(1, 1, 1)))   // 2D6 and the +1 INJURY DICE: three dice, and a light wound at most
+            assertEquals(Pos(8, 3), m.pos, "$row ${g.log}"); assertEquals(1, g.injuries(), "$row ${g.log}")
+            val d = game(drawn(row), at = Pos(3, 3))
+            d.apply(Action.Dash(Pos(8, 3)), ScriptedRng(listOf(6, 6, 1, 1, 1)))
+            assertEquals(Pos(8, 3), d.models[0].pos, "$row ${d.log}"); assertEquals(1, d.injuries(), "$row ${d.log}")
+            val r = duel(drawn(row), Pos(2, 3), at = Pos(4, 3)); val x = r.models[0]
+            val out = assertNotNull(r.retreatCells(x, 6).filter { it.x >= 7 && it.y == 3 }.minByOrNull { it.x }, row)
+            assertEquals(1, r.planHazards(x, assertNotNull(r.movePlan(x, out, retreat = true))).count { (a, b) -> r.falls(a, b, x) }, row)
+        }
+    }
+
+    @Test fun `p20 a Fall from 4 inches onto a 3 inch piece is one Fall, not two`() {
+        val g = game(drawn("ddddd3.........."), at = Pos(4, 3)); val m = g.models[0]
+        g.walk(m, listOf(Pos(5, 3), Pos(6, 3)), ScriptedRng(listOf(1, 1, 1)))
+        assertEquals(Pos(6, 3), m.pos); assertEquals(1, g.injuries(), "${g.log}")
+    }
+
+    @Test fun `p20 by a crate stack a model can stand on there is no Fall, nor from 2 inches over sandbags`() {
+        for (row in listOf("ccccck..........", "bbbbbs..........")) {
+            val g = game(drawn(row), at = Pos(3, 3)); val m = g.models[0]
+            assertTrue(g.planHazards(m, assertNotNull(g.movePlanH(m, Pos(8, 3), budget = 600))).isEmpty(), row)
+            g.apply(Action.Move(Pos(8, 3)), ScriptedRng(emptyList()))
+            assertEquals(Pos(8, 3), m.pos, row); assertEquals(0, g.injuries())
+        }
+    }
+
+    @Test fun `p18 a clear charge does not go down 3 inches over sandbags, one over obstacles takes the Injury Roll`() {
+        for (row in lowPieces) {
+            val c = duel(drawn(row), Pos(11, 3)); val m = c.models[0]; val t = c.models[1]
+            assertEquals(null, c.chargePlan(m, t), row)
+            val rough = assertNotNull(c.chargePlan(m, t, rough = true), row)
+            assertEquals(1, c.planHazards(m, rough).count { (a, b) -> c.falls(a, b, m) }, row)
+        }
+    }
+
+    @Test fun `p20 a model taken Down by the Fall lies at the foot of the edge, not back on it`() {
+        for (row in lowPieces) {
+            val g = game(drawn(row), at = Pos(3, 3)); val m = g.models[0]
+            g.apply(Action.Move(Pos(8, 3)), ScriptedRng(listOf(6, 4, 1) + List(6) { 6 }))
+            assertEquals(Status.DOWN, m.status, "$row ${g.log}")
+            assertEquals(0, g.standHeight(m.pos, m), "$row: on the ground at ${m.pos}"); assertTrue(m.pos.x in 6..7 && g.standsClear(m), "$row ${m.pos}")
+            assertEquals(1, g.injuries(), "$row ${g.log}"); assertTrue(g.invariantViolations().isEmpty())
+        }
+    }
+
+    @Test fun `p20 a model moved by force over the edge and the sandbags Falls to the foot of it`() {
+        for (row in lowPieces) {
+            val g = game(drawn(row), at = Pos(4, 3)); val m = g.models[0]
+            val lines = g.puppetLines(m, 4)
+            val to = lines.keys.filter { it.x > 5 && it.y == 3 }
+            assertEquals(1, to.size, "$row: the fall ends the line, at the first cell it can occupy: $to")
+            g.forcedPath(m, lines.getValue(to.single()), 1, ScriptedRng(listOf(1, 1, 1)))
+            assertEquals(to.single(), m.pos, row); assertEquals(1, g.injuries(), "$row ${g.log}")
+        }
+    }
+
+    @Test fun `p19 down a 3 inch trench wall the log says once why there is no Injury Roll`() {
+        val g = game(board(3, trench = true), at = Pos(6, 3)); val m = g.models[0]
+        g.apply(Action.Move(Pos(3, 3)), ScriptedRng(emptyList()))
+        assertEquals(Pos(3, 3), m.pos); assertEquals(1, g.log!!.count { "no Injury Roll" in it }, "${g.log}")
+        val low = game(board(2, trench = true), at = Pos(6, 3))
+        low.apply(Action.Move(Pos(3, 3)), ScriptedRng(emptyList()))
+        assertEquals(0, low.log!!.count { "no Injury Roll" in it }, "2\" down is no Fall anywhere")
     }
 }

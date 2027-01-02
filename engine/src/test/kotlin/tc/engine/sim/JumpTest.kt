@@ -252,6 +252,22 @@ class JumpTest {
         assertEquals(Status.DOWN, d.status, "${down.log}"); assertTrue(down.log!!.none { "RISKY WIRE" in it }, "${down.log}")
     }
 
+    @Test fun `p20 a jump or a failed jump down 3 inches onto sandbags is a Fall to the ground, and it lies at their foot (MOVE-30)`() {
+        // a gap 10" deep, and a far side 3" lower behind its sandbags, or one of 3" deep with sandbags along this side of it
+        fun land(sandbags: Int, far: Int, deep: Int): GameState {
+            val w = 20; val at = { i: Int -> i % w == sandbags }
+            return game(Board(w, 7, List(w * 7) { if (at(it)) Terrain.BLOCKER else Terrain.OPEN }, List(w * 7) { i -> (i % w).let { x -> if (x < 5) 10 else if (x < 8) 10 - deep else 10 + far } },
+                obstacles = List(w * 7) { if (at(it)) 1 else 0 }, looks = List(w * 7) { if (at(it)) Look.SANDBAGS else Look.NONE }))
+        }
+        val failed = land(5, 0, 3); val f = failed.models[0]
+        failed.walk(f, listOf(p(4, 3), p(8, 3)), ScriptedRng(listOf(1, 1, 1, 1, 1)))
+        assertEquals(1, failed.log!!.count { "INJURY" in it }, "${failed.log}"); assertEquals(p(6, 3), f.pos, "${failed.log}"); assertTrue(failed.act.ended)
+        val g = land(8, -3, 10); val m = g.models[0]
+        assertEquals(3, g.fallOf(p(4, 3), p(8, 3), m))
+        g.walk(m, listOf(p(4, 3), p(8, 3), p(9, 3)), ScriptedRng(listOf(6, 6, 6, 4, 1) + List(6) { 6 }))
+        assertEquals(Status.DOWN, m.status, "${g.log}"); assertEquals(p(9, 3), m.pos, "${g.log}")
+    }
+
     @Test fun `p25 the risk of a jump counts Dangerous ground at the landing`() {
         fun risk(g: GameState, from: Pos, to: Pos) = g.jumpsFrom(g.models[0], from, 0, 600) { _, _ -> true }.single { it.to == to }.risk
         assertEquals(2, risk(wire(), p(4, 3), p(7, 3)))
