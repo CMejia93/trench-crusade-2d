@@ -3,6 +3,7 @@ package tc.engine.sim
 import tc.engine.data.GameData
 import tc.engine.data.ModelDef
 import tc.engine.data.WeaponDef
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import kotlin.test.Test
@@ -138,6 +139,63 @@ class GluttonyTest {
     @Test fun `Indolent Elites - models without ELITE keep the D6`() {
         val g = game(Triple(0, def("wretched", listOf("starving-masses")), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)
         assertFalse(g.indolent(g.models[0]))
+    }
+
+    // ---- BLOCK of the Indolent Elites (Court p.33, Rulebook p.24) ---------------------------------------------------------------------------
+    @Test fun `Indolent Elites - an ELITE has BLOCK against an attacker that charged, once only`() {
+        fun block(target: ModelDef, charged: Boolean): Int {
+            val g = game(Triple(0, data.model("yoke-fiend"), p(5, 3)), Triple(1, target, p(6, 3)), start = false)
+            val a = g.models[0]; a.chargedThisTurn = charged
+            return g.attackContext(a, g.meleeWeapons(a).first(), g.models[1]).hitParts.filter { "BLOCK" in it.first }.sumOf { it.second }
+        }
+        assertEquals(-1, block(def("hell-knight", gl), true))
+        assertEquals(0, block(def("hell-knight", gl), false))
+        assertEquals(0, block(def("yoke-fiend", gl), true), "no ELITE")
+        assertEquals(0, block(def("hell-knight"), true), "another warband")
+        assertEquals(block(data.model("hell-knight+polearm"), true), block(def("hell-knight+polearm", gl), true), "a BLOCK weapon is not doubled")
+    }
+
+    // ---- Eater of the Flesh (Court p.33) -------------------------------------------------------------------------------------------------
+    @Test fun `Eater of the Flesh - taking the target Out of Action removes up to 3 Blood Markers from the attacker`() {
+        fun blood(target: ModelDef): Int {
+            for (seed in 1..400L) {
+                val g = game(Triple(0, def("hell-knight", listOf("eater-of-the-flesh")), p(5, 3)), Triple(1, target, p(6, 3)))
+                g.models[0].blood = 4
+                g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), SeededRng(seed))
+                if (g.models[1].status == Status.OUT) return g.models[0].blood
+            }
+            error("no seed takes it Out of Action")
+        }
+        assertEquals(1, blood(data.model("yeoman")))
+        assertEquals(4, blood(data.model("hell-knight")), "DEMONIC: nothing")
+    }
+
+    // ---- Omnia Devoranda and Torture (Court pp.9, 33) --------------------------------------------------------------------------------------
+    @Test fun `Omnia Devoranda - a Torture is a Melee Attack that takes the model Down`() {
+        fun sin(down: Boolean, face: Int, omnia: Boolean = true): Int {
+            val g = game(Triple(0, def("yoke-fiend+torture-instrument", if (omnia) gl + "omnia-devoranda" else emptyList()), p(5, 3)),
+                Triple(0, data.model("wretched"), p(6, 3)), Triple(1, data.model("wretched"), p(25, 3)))
+            if (down) g.models[1].status = Status.DOWN
+            g.models[0].sin = 0
+            g.apply(g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "torture" }, ScriptedRng(List(60) { face }))
+            return g.models[0].sin
+        }
+        assertEquals(2, sin(down = false, face = 6))
+        assertEquals(2, sin(down = true, face = 6))
+        assertEquals(0, sin(down = false, face = 1))
+        assertEquals(1, sin(down = false, face = 6, omnia = false))
+    }
+
+    // ---- Starving Masses and Mercenaries (Mercenaries p.5) --------------------------------------------------------------------------------
+    @Test fun `Starving Masses - a Mercenary gets neither the Dash die nor the Indolent Elites`() {
+        val g = game(Triple(0, def("goetic-warlock", gl), p(3, 3)), Triple(0, def("wretched", gl), p(3, 5)), Triple(0, def("sin-eater+sin-eater-glutton", gl), p(5, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)
+        fun dash(i: Int) = g.dashDiceParts(g.models[i]).filter { "Starving" in it.first }.sumOf { it.second }
+        assertTrue("MERCENARY" in g.models[0].def.keywords)
+        assertEquals(0, dash(0)); assertFalse(g.indolent(g.models[0]))
+        assertEquals(1, dash(1))
+        assertTrue(g.indolent(g.models[2]), "the Sin Eater has lost MERCENARY (Court p.33)")
+        val hired = game(Triple(0, def("goetic-warlock", gl).let { it.copy(keywords = it.keywords + "ELITE") }, p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)
+        assertFalse(hired.indolent(hired.models[0]), "an ELITE Mercenary gets no BLOCK or D3")
     }
 
     // ---- Jawed Bascinet --------------------------------------------------------------------------------------------------------------------

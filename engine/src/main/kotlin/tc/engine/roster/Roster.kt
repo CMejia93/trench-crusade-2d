@@ -228,6 +228,13 @@ object Rosters {
     }
 
 
+    /** [marginalCost] in Glory: what one more model `key` costs at the variant's own prices. */
+    fun marginalGlory(data: GameData, variant: String?, others: Map<String, Int>, key: String): Int {
+        val base = others.filterValues { it > 0 }
+        val with = base + (key to (base[key] ?: 0) + 1)
+        return gloryCost(data, Roster("", with, 0, variant)) - gloryCost(data, Roster("", base, 0, variant))
+    }
+
     /** The model of [keys] a `firstOnly` price goes to: the one with a bought Goetic Power, which only the first may have (Greed's Warlock, Court p.21), else the first listed. */
     private fun firstOf(data: GameData, keys: List<String>, id: String): Int {
         val mine = keys.indices.filter { keys[it].substringBefore('+') == id }
@@ -285,13 +292,26 @@ object Rosters {
         return keys.zip(modelCosts(data, r)).groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
     }
 
+    /** [lineCosts] in Glory; the lines sum to [gloryCost]. */
+    fun lineGlory(data: GameData, r: Roster): Map<String, Int> =
+        r.modelIds(data).zip(modelGlory(data, r)).groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+
     /** BUILDER-9: the warband as a game takes it: its models ([Roster.modelIds]) and what each one cost in it ([modelCosts]). */
     fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }, modelGlory(data, r), maxOf(0, r.armoury[GUN_BATTERY] ?: 0),
         faction = Variants.byId(r.variant)?.faction ?: ids.firstOrNull()?.let { data.model(it).faction }, variant = r.variant) }
 
-    /** BUILDER-8: the name the warband's book prints for entry [key] in [variant] (Prussia's Lieutenant is the Hauptmann), else the entry's own name. */
-    fun displayName(data: GameData, variant: String?, key: String): String =
-        Variants.byId(variant)?.renames?.get(key.substringBefore('+')) ?: data.models[key.substringBefore('+')]?.name ?: data.model(key).name
+    /**
+     * BUILDER-8: the name the warband's book prints for entry [key] in [variant] (Prussia's Lieutenant is the Hauptmann), else the entry's own name.
+     * Where the variant charges its own price, a Glory price printed in the name ("Sin Eater (6 Glory)") is left out.
+     */
+    fun displayName(data: GameData, variant: String?, key: String): String {
+        val id = key.substringBefore('+')
+        val v = Variants.byId(variant)
+        val name = v?.renames?.get(id) ?: data.models[id]?.name ?: data.model(key).name
+        return if (v?.modelPrice?.containsKey(id) == true) name.replace(GLORY_IN_NAME, "") else name
+    }
+
+    private val GLORY_IN_NAME = Regex(""" \(\d+ Glory\)$""")
 
     /** Ducats the variant's own prices add or take off the plain total. */
     fun variantDelta(data: GameData, r: Roster): Int {
@@ -637,14 +657,21 @@ object Rosters {
                 if (!keep && !t.startsWith("~") && !t.startsWith("aura-")) removed += k to t.removePrefix("dup:").substringBefore('@')
                 keep
             }
-            val eff = data.model((listOf(b) + toks).joinToString("+"))
+            var eff = data.model((listOf(b) + toks).joinToString("+"))
+            // a Goetic Power the new variant leaves no slot for goes (Gluttony's extra one for a Sin Eater or Pit Locust, Court p.33)
+            if (eff.faction == "Court") {
+                val bought = toks.filter { PowerClass.boughtGoetic(data, it) }
+                for (p in bought.drop(powerSlots(data, nv, eff))) { toks = toks - p; removed += k to p }
+                eff = data.model((listOf(b) + toks).joinToString("+"))
+            }
             // a Mercenary keeps its INNATE Battlekit whatever the variant forbids (Mercenaries p.5)
             nv?.forbiddenKit?.filter { (it in eff.weapons || it in eff.gear) && !(eff.innateKit && isInnate(data, eff, it)) }?.forEach { toks = toks + "~$it"; removed += k to it }
             val nk = (listOf(b) + toks.distinct().sorted()).joinToString("+")
             out[nk] = (out[nk] ?: 0) + n
         }
-        // a new max for an entry: the copies listed last go
-        for ((id, max) in nv?.max.orEmpty()) {
+        // a new max for an entry (the variant's, else the entry's own): the copies listed last go
+        for (id in out.keys.map { it.substringBefore('+') }.distinct()) {
+            val max = nv?.max?.get(id) ?: data.models[id]?.max ?: continue
             var over = out.entries.filter { it.key.substringBefore('+') == id }.sumOf { it.value } - max
             for (k in out.keys.filter { it.substringBefore('+') == id }.reversed()) {
                 if (over <= 0) break

@@ -117,6 +117,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     val eff = data.model(wbKey(base.id, picked))
     /** Ducats this model costs in the warband: the variant's prices (Alba's Claymores and Cold Steel) count. */
     val unitDucats = Rosters.marginalCost(data, variant, others, wbKey(base.id, picked))
+    val unitGlory = Rosters.marginalGlory(data, variant, others, wbKey(base.id, picked))
     val na = base.faction == "New Antioch"
     val baseKit = base.weapons + base.gear
 
@@ -178,8 +179,8 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
             // header: name, live cost and stats
             Column(Modifier.fillMaxWidth().background(P.slate).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Rosters.displayName(data, variant, base.id).let { n -> if (n != base.name) "${shownName(n)} (${shownName(base.name)})" else shownName(n) }, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                    Text(priceText(unitDucats, data.gloryCost(eff)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(Rosters.displayName(data, variant, base.id).let { n -> if (!base.name.startsWith(n)) "${shownName(n)} (${shownName(base.name)})" else shownName(n) }, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    Text(priceText(unitDucats, unitGlory), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
                 Text(statLine(data, eff), color = P.bone, fontSize = 13.sp)
                 Text(Loadout.summary(data, eff), color = P.ash, fontSize = 11.sp)
@@ -329,7 +330,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
             Row(Modifier.fillMaxWidth().background(P.slate).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalButton(Tr.t("ui.cancel"), onCancel, Modifier.weight(1f), color = P.crimson, filled = false)
                 if (onPreset != null) TacticalButton(Tr.t("ui.builder.presetButton"), { onPreset(wbKey(base.id, picked)) }, Modifier.weight(1f), filled = false)
-                TacticalButton("$confirmText · ${priceText(unitDucats, data.gloryCost(eff))}", { onConfirm(wbKey(base.id, picked)) }, Modifier.weight(2f))
+                TacticalButton("$confirmText · ${priceText(unitDucats, unitGlory)}", { onConfirm(wbKey(base.id, picked)) }, Modifier.weight(2f))
             }
         }
     }
@@ -601,6 +602,7 @@ internal fun WarbandEditor(
     val total = Rosters.cost(data, live)
     // BUILDER-9: each line's ducats with the variant's prices; the lines and the Armoury add up to the total
     val lines = Rosters.lineCosts(data, live)
+    val glories = Rosters.lineGlory(data, live)
     val budgetNow = budget + (vDef?.budgetAdjust ?: 0)
     val gloryNow = glory + (vDef?.gloryBonus ?: 0)
     val problems = if (live.models.isEmpty()) emptyList() else Rosters.validate(data, live)
@@ -712,7 +714,7 @@ internal fun WarbandEditor(
                     val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) Tr.t("ui.builder.second") + " " else "") + shownName(data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
                     val preset = presets.firstOrNull { it.key == key }
                     UnitCard(
-                        d.id, shownName(Rosters.displayName(data, variant, key)), priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "",
+                        d.id, shownName(Rosters.displayName(data, variant, key)), priceText(lines[key] ?: 0, glories[key] ?: 0) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "",
                         statLine(data, d), kitLine(data, d).ifEmpty { Tr.t("ui.builder.noEquipment") },
                         ModelInfo.profile(data, d).map { it.name.substringBefore(" (") }.filter { !it.startsWith("Aura of") }.takeIf { it.isNotEmpty() }?.let { "✦ " + it.joinToString(", ", transform = ::shownName) },
                         note = if (merc) Tr.t("ui.builder.merc") else null,
@@ -758,7 +760,7 @@ internal fun WarbandEditor(
                     val shown = data.model(plainKey(d))
                     val prof = ModelInfo.profile(data, shown).map { it.name.substringBefore(" (") }
                     UnitCard(
-                        d.id, shownName(Rosters.displayName(data, variant, d.id)), priceText(Rosters.marginalCost(data, variant, counts.toMap(), plainKey(d)), data.gloryCost(shown)),
+                        d.id, shownName(Rosters.displayName(data, variant, d.id)), priceText(Rosters.marginalCost(data, variant, counts.toMap(), plainKey(d)), Rosters.marginalGlory(data, variant, counts.toMap(), plainKey(d))),
                         statLine(data, shown), kitLine(data, shown).ifEmpty { Tr.t("ui.builder.noEquipmentAdd") }, if (prof.isNotEmpty()) "✦ " + prof.joinToString(", ") else null,
                         pills = {
                             if (have > 0) Pill("$have", P.blue, filled = true)
@@ -773,7 +775,7 @@ internal fun WarbandEditor(
                                 mine.forEach { pr ->
                                     val pd = runCatching { data.model(pr.key) }.getOrNull()
                                     if (pd != null) {
-                                        Chip("★ ${pr.name} · ${priceText(Rosters.marginalCost(data, variant, counts.toMap(), pr.key), data.gloryCost(pd))}", false, { if (room && !overLimit(pr.key)) add(pr.key) }, color = P.blue, enabled = room && !overLimit(pr.key))
+                                        Chip("★ ${pr.name} · ${priceText(Rosters.marginalCost(data, variant, counts.toMap(), pr.key), Rosters.marginalGlory(data, variant, counts.toMap(), pr.key))}", false, { if (room && !overLimit(pr.key)) add(pr.key) }, color = P.blue, enabled = room && !overLimit(pr.key))
                                         IconBtn("✎", { naming = Triple(pr.key, pr.name, true) }, size = 30)
                                     }
                                 }
@@ -847,7 +849,7 @@ internal fun WarbandEditor(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(value = nm, onValueChange = { nm = it }, modifier = Modifier.field(auto = true) { if (nm.isNotBlank()) { PresetStore.save(device, Preset(nm.trim(), key)); presets = PresetStore.all(device); naming = null } }, singleLine = true, label = { Text(Tr.t("ui.builder.preset.name")) })
-                    if (d != null) Text("${shownName(d.name)} · ${kitLine(data, d).replace("\n", " ").ifEmpty { Tr.t("ui.builder.noEquipmentLow") }} · ${priceText(data.totalCost(d), data.gloryCost(d))}", color = P.ash, fontSize = 11.sp)
+                    if (d != null) Text("${shownName(d.name)} · ${kitLine(data, d).replace("\n", " ").ifEmpty { Tr.t("ui.builder.noEquipmentLow") }} · ${priceText(Rosters.marginalCost(data, variant, emptyMap(), key), Rosters.marginalGlory(data, variant, emptyMap(), key))}", color = P.ash, fontSize = 11.sp)
                     if (existing) TextButton(onClick = { PresetStore.delete(device, key); presets = PresetStore.all(device); naming = null }) { Text(Tr.t("ui.builder.preset.delete"), color = P.crimson) }
                 }
             },

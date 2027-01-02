@@ -68,10 +68,15 @@ Run those, `JumpTest`, the app compile and `:app:testAndroidHostTest`. One scree
 Commit: `APP: APP-295 the movement line arcs over a gap that is jumped`.
 **07:** the smoke check on moving adds: over a gap the line arcs across.
 
+## Outcome (2027-01-01): RULES-43
+- **Intent:** a model that lies Down can be Tortured.
+- **Applied:** as the steps say. The preview in Gluttony still says 1 Sin Marker where Omnia Devoranda adds another (finding RULES-44).
+
 ## Execution log
 **RULES-43**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T18:23:34-05:00 | 2027-01-01T19:02:00-05:00 | 39m (with BUILDER-35 and RULES-41) | 9ce47a27 | done |
 
 **MOVE-30**
 | Session | Start | End | Duration | Commits | Result |

@@ -77,6 +77,43 @@ class CourtSinTest {
         assertTrue(errs(null, "praetor" to 1, "pit-locust" to 4).any { "at most 3" in it })
     }
 
+    @Test fun `Gluttony fields up to 3 Sin Eaters, sharing the limit with Hell Knights (Court p32-33)`() {
+        assertEquals(emptyList(), errs("gluttony", "praetor" to 1, "sin-eater" to 3))
+        assertEquals(emptyList(), errs("gluttony", "praetor" to 1, "hell-knight" to 1, "sin-eater" to 2))
+        assertTrue(errs("gluttony", "praetor" to 1, "sin-eater" to 4).isNotEmpty())
+        assertTrue(errs("gluttony", "praetor" to 1, "hell-knight" to 2, "sin-eater" to 2).any { "together" in it })
+        assertTrue(errs(null, "praetor" to 1, "sin-eater" to 2).any { "at most 1" in it })
+        assertEquals(emptyList(), errs("gluttony", "praetor" to 1, "sin-eater+raining-blood" to 3))
+        assertTrue(errs("gluttony", "praetor" to 1, "sin-eater+raining-blood+greedy-hearts" to 1).isNotEmpty())
+    }
+
+    @Test fun `Gluttony's Sin Eater casts the Goetic Spell it bought (Court p33)`() {
+        val id = Variants.granted(Variants.byId("gluttony"), "sin-eater+raining-blood")
+        val g = game(Triple(0, id, p(2, 2)), Triple(1, "yeoman", p(4, 2)))
+        assertTrue(g.castOptions(g.models[0]).any { it.spell == "raining-blood" }, "${g.castOptions(g.models[0])}")
+    }
+
+    @Test fun `Glory is priced as the variant charges it, line by line (Court p33, p21)`() {
+        fun glory(v: String?, key: String, others: Map<String, Int> = emptyMap()) = Rosters.marginalGlory(data, v, others, key)
+        assertEquals(0, glory("gluttony", "sin-eater"))
+        assertEquals(140, Rosters.marginalCost(data, "gluttony", emptyMap(), "sin-eater"))
+        assertEquals(6, glory(null, "sin-eater"))
+        assertEquals(5, glory("sloth", "hunter-left-hand-path"))
+        assertEquals(0, glory("greed", "goetic-warlock"))
+        assertEquals(4, glory("greed", "goetic-warlock", mapOf("goetic-warlock" to 1)))
+        val r = Roster("t", mapOf("praetor" to 1, "goetic-warlock" to 2), 1500, "greed", 20)
+        assertEquals(Rosters.gloryCost(data, r), Rosters.lineGlory(data, r).values.sum())
+        assertEquals("Sin Eater", Rosters.displayName(data, "gluttony", "sin-eater"))
+        assertEquals("Sin Eater (6 Glory)", Rosters.displayName(data, null, "sin-eater"))
+    }
+
+    @Test fun `leaving Gluttony takes the extra Sin Eaters and the power the new list has no slot for`() {
+        val rep = Rosters.repairForVariant(data, Roster("t", mapOf("praetor" to 1, "sin-eater+raining-blood" to 3), 1500, "gluttony", 20), null)
+        assertEquals(mapOf("praetor" to 1, "sin-eater" to 1), rep.roster.models)
+        assertTrue(rep.removed.any { it.second == "raining-blood" })
+        assertEquals(2, rep.dropped.size)
+    }
+
     @Test fun `Lust does not need its Wretched outnumbered`() {
         assertTrue(errs(null, "praetor" to 1, "wretched" to 4).any { "outnumbered" in it })
         assertTrue(errs("lust", "praetor" to 1, "wretched" to 4).isEmpty())

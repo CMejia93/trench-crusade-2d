@@ -28,7 +28,7 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if (hasKit(m, "formula-startling-speed")) add(Tr.t("mod.formula", "rule" to Names.rule("Startling Speed")) to 1)
     if ("rapid-assault" in m.def.abilities) add(Names.rule("Rapid Assault") to 1)
     if (wrathAura(m) != 0) add(Tr.t("mod.model_within", "rule" to Names.rule("Seething Heat"), "model" to Names.modelNamed("Desecrated Saint"), "r" to AuraRadius.WRATH) to wrathAura(m))
-    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add(Tr.t("mod.not_elite", "rule" to Names.rule("Starving Masses")) to 1)
+    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords && "MERCENARY" !in m.def.keywords) add(Tr.t("mod.not_elite", "rule" to Names.rule("Starving Masses")) to 1)
     if (goadedForth(m) != 0) add(Tr.t("mod.friendly_model_in_sight", "rule" to Names.rule("Goaded Forth"), "model" to Names.modelNamed("Yoke Fiend"), "r" to 8) to goadedForth(m))
     if ("mad-dash" in m.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mad Dash"), "of" to Names.modelNamed("Ecclesiastic Prisoner")) to 1)
     if ("sprinter" in m.def.abilities) add(Names.rule("Sprinter") to 1)
