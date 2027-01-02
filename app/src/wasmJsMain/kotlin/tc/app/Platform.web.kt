@@ -297,3 +297,10 @@ internal actual val GRABBING: PointerIcon = PointerIcon("grabbing")
 
 @androidx.compose.runtime.Composable
 internal actual fun hasKeyboard(): Boolean = keyPressed || androidx.compose.runtime.remember { finePointer() }
+
+/** APP-277: a dialog is on the same stack as the screens' handlers, over the screen that opened it. */
+@Composable
+internal actual fun DialogBack(onDismiss: () -> Unit) {
+    val now by rememberUpdatedState(onDismiss)
+    BackHandler { now() }
+}

@@ -23,6 +23,16 @@ class BackStackTest {
         assertEquals(listOf("sheet", "screen", "off"), ran)
     }
 
+    /** APP-277: a dialog's handler, added over a screen's, takes Back first; once it is gone the screen's has it again. */
+    @Test fun aDialogTakesItOverItsScreen() {
+        add("screen")
+        val (_, close) = add("dialog")
+        assertTrue(stack.back())
+        close()
+        assertTrue(stack.back())
+        assertEquals(listOf("dialog", "screen"), ran)
+    }
+
     @Test fun falseWhenThereIsNone() {
         assertFalse(stack.back())
         val (_, remove) = add("a", enabled = false)

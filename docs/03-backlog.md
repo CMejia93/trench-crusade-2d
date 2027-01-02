@@ -12,7 +12,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is; UI items first, Christian 2026-12-24)
 - **APP-270** [Opus] (after RULES-42): Hegemon's Will through the regular target row, as Slavemaster; you pick whose Infection Marker comes off. Plan: `docs/plans/2027-01-01-app-270-hegemons-will-regular-actions.md`.
-- **APP-277** [Sonnet]: on the web, Back closes the open dialog instead of acting on the screen behind it. Plan: `docs/plans/2027-01-01-app-277-web-dialogs-take-back.md`.
 - **APP-290** [Sonnet] (after RULES-42): a spell or ACTION whose Success Roll fails shows the caster's gesture only. Plan: `docs/plans/2027-01-01-app-290-failed-casts-show-it.md`.
 - **RULES-39** [Opus] (after RULES-42): a Charge at a visible enemy within 12" can be declared when the way is longer, at 0%. Plan: `docs/plans/2027-01-01-rules-39-charges-that-fall-short.md`.
 - **SCENARIOS-40** [Opus] (not while an AI item measures on the same PC): a trench to raid on each side of the Canal Docks, IX's table, which draws 44% of its games. Plan: `docs/plans/2027-01-01-scenarios-40-canal-docks-raids.md`.
