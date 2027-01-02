@@ -1024,15 +1024,23 @@ private fun DrawScope.drawHdOverlay(
     fun ladderAt(a: Pos, b: Pos) {
         pt((a.x + b.x + 1) / 2.0, (stand(a) + stand(b)) / 2, (a.y + b.y + 1) / 2.0)?.let { ladderMark(it, 10.dp.toPx()) }
     }
-    // a planned route, along the ground
+    // a planned route, along the ground; APP-312: a FLYING mover's through the air, and it takes no ladder
     if (route != null) {
-        val pts = (listOf(route.start) + route.cells).mapNotNull { p -> pt(p.x + 0.5, stand(p) + 0.08, p.y + 0.5) }
+        val flies = route.flight.isNotEmpty()
+        val pts = if (flies) route.flight.mapNotNull { pt(it.x, it.y + 0.08, it.z) }
+            else (listOf(route.start) + route.cells).mapNotNull { p -> pt(p.x + 0.5, stand(p) + 0.08, p.y + 0.5) }
         val k = if (route.faded) 0.35f else 1f
-        for (i in 1 until pts.size) {
-            val dice = i > route.split
-            drawLine((if (dice) P.amber else P.gold).copy(alpha = k), pts[i - 1], pts[i], 3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null)
+        // the last point plain movement reaches, and whether the route goes beyond it
+        val reach = if (flies) flightSplit(route) else route.split
+        val over = route.cells.size > route.split
+        fun piece(from: Int, to: Int, dice: Boolean) {
+            if (to <= from) return
+            val line = Path().apply { moveTo(pts[from].x, pts[from].y); for (i in from + 1..to) lineTo(pts[i].x, pts[i].y) }
+            drawPath(line, (if (dice) P.amber else P.gold).copy(alpha = k), style = Stroke(3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null))
         }
-        for ((a, b) in route.ladders) ladderAt(a, b)
+        piece(0, minOf(reach, pts.lastIndex), false)
+        piece(minOf(reach, pts.lastIndex), pts.lastIndex, true)
+        if (!flies) for ((a, b) in route.ladders) ladderAt(a, b)
         if (route.arrow && pts.size >= 2) {
             // APP-40: an arrowhead on the last leg, in screen space, pointing at the charged model
             val a = pts[pts.size - 2]; val b = pts.last(); val dx = b.x - a.x; val dy = b.y - a.y
@@ -1044,7 +1052,7 @@ private fun DrawScope.drawHdOverlay(
                 lineTo(b.x - ux * back + uy * half, b.y - uy * back - ux * half)
                 close()
             }
-            drawPath(head, (if (pts.size - 1 > route.split) P.amber else P.gold).copy(alpha = k))
+            drawPath(head, (if (over) P.amber else P.gold).copy(alpha = k))
         }
     }
 
@@ -1094,7 +1102,7 @@ private fun DrawScope.drawHdOverlay(
             round(g.inches(), Geometry.radius(path.model.baseMm))?.let { drawPath(it, if (lost && i >= path.path.good) P.crimson else P.gold, style = Stroke(1.5.dp.toPx())) }
         }
         path.path.ghosts.getOrNull(path.path.held ?: path.path.ghosts.lastIndex)?.let { marksAt(path.contacts, feetOf(it)) }
-        for ((a, b) in path.ladders) ladderAt(a, b)
+        if (!path.model.flying) for ((a, b) in path.ladders) ladderAt(a, b)
         drawPathLabels(path, TextPen(bold = false, centred = false), { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm, path.model.heightMm) + 0.7) }
     }
 

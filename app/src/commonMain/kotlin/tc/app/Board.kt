@@ -1068,7 +1068,9 @@ class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label:
     /** The steps that go up or down a ladder (MOVE-5), marked with a ladder: no Risky roll there. */
     val ladders: List<Pair<Pos, Pos>> = emptyList(),
     /** APP-292: a Charge's ghost, where [model] would end with a full Charge Bonus, and where it would touch. */
-    val ghost: tc.engine.sim.Pt? = null, val model: ModelView? = null, val contacts: List<tc.engine.sim.Pt> = emptyList())
+    val ghost: tc.engine.sim.Pt? = null, val model: ModelView? = null, val contacts: List<tc.engine.sim.Pt> = emptyList(),
+    /** APP-312: a FLYING mover's way in the air ([flightLine]), drawn by the 3D table in place of the pieces between the cells; empty for one that walks. */
+    val flight: List<tc.engine.play.V3> = emptyList())
 
 /** MOVE-5: a small ladder on a dark disc, at a point of a route where a ladder or rugged face is climbed. */
 internal fun DrawScope.ladderMark(at: Offset, r: Float) {

@@ -104,6 +104,61 @@ class PathLayerTest {
         for (h in listOf(emptyList(), hop(false))) assertEquals(listOf(1.5f, 3.5f, 7.5f), over(4, h).flat.map { it.x })
     }
 
+    // APP-312: a FLYING model's line is its flight (MOVE-26), drawn with the way its figure is played
+
+    /** A 12 x 5 table with the ground [height] inches high at each column, [deck] columns under a deck 3" up, and the path of [line] for a FLYING model. */
+    private fun flown(height: (Int) -> Int, line: List<Pt>, flying: Boolean = true, deck: IntRange = IntRange.EMPTY): PathDraw {
+        val decks = (0 until 60).filter { it % 12 in deck }.associate { tc.engine.sim.Pos(it % 12, it / 12, 1) to tc.engine.sim.Deck(3) }
+        val board = tc.engine.sim.Board(12, 5, List(60) { tc.engine.sim.Terrain.OPEN }, List(60) { height(it % 12) }, decks = decks)
+        val me = tc.engine.play.ModelView(0, 'A', "me", true, line.first().cell, tc.engine.sim.Status.ACTIVE, 0, 6, false, 10, flying = flying)
+        val paths = tc.engine.play.GhostPaths({ p, dash -> (reply(Query.Path(p, dash, false)) as Reply.Path).path!!.copy(line = line) }, { _, _ -> emptyList() })
+        return PathDraw(me, paths.tap(null, line.last(), false)!!, board)
+    }
+    private val across = listOf(Pt(150, 250), Pt(750, 250))
+    private val gap = { x: Int -> if (x in 4..5) 0 else 4 }
+    private fun noUprights(g: List<tc.engine.play.V3>) = g.zipWithNext().all { (a, b) -> b.x - a.x > 0.05 }
+
+    @Test fun theLineOfAFlightArcsOverAGapAndNeverGoesDownIntoIt() {
+        for (far in listOf(4, 5, 1)) {
+            val g = flown({ if (it < 4) 4 else if (it < 6) 0 else far }, across).ground
+            assertEquals(4.0, g.first().y, 1e-4); assertEquals(far.toDouble(), g.last().y, 1e-4)
+            assertTrue("$far", g.all { it.y >= minOf(4, far) - 1e-4 })
+            assertTrue("$far", g.maxOf { it.y } >= maxOf(4, far) + tc.engine.play.FxPose.FLY_CLEAR - 0.05)
+            assertTrue("$far: no upright piece", noUprights(g))
+        }
+    }
+
+    @Test fun aFlightClearsAWallAndSeveralGhostsMakeOneArc() {
+        val wall = { x: Int -> if (x == 4) 3 else 0 }
+        for (line in listOf(across, listOf(Pt(150, 250), Pt(350, 250), Pt(550, 250), Pt(750, 250)))) {
+            val g = flown(wall, line).ground
+            assertTrue(g.filter { it.x in 4.0..5.0 }.all { it.y >= 3.0 }); assertTrue(g.maxOf { it.y } >= 3 + tc.engine.play.FxPose.FLY_CLEAR - 0.05)
+            assertTrue(noUprights(g))
+            assertTrue("one arc: up then down", g.filter { it.x in 2.0..7.0 }.all { it.y > 0.0 })
+        }
+    }
+
+    @Test fun aFlightUnderADeckStaysBelowIt() {
+        val g = flown({ 0 }, listOf(Pt(450, 250), Pt(750, 250)), deck = 3..8).ground
+        assertTrue(g.all { it.y < 3.0 })
+    }
+
+    @Test fun theMapLineIsTheSameForOneThatFlies() {
+        assertEquals(flown(gap, across, flying = false).flat, flown(gap, across).flat)
+        assertEquals(0.0, flown(gap, across, flying = false).ground.minOf { it.y }, 1e-6)
+    }
+
+    @Test fun theFlightOfAChargeGoesOverABuildingNotThroughIt() {
+        val board = tc.engine.sim.Board(12, 5, List(60) { tc.engine.sim.Terrain.OPEN }, List(60) { if (it % 12 in 4..6) 5 else 0 })
+        val me = tc.engine.play.ModelView(0, 'A', "me", true, tc.engine.sim.Pos(1, 2), tc.engine.sim.Status.ACTIVE, 0, 6, false, 10, flying = true)
+        val cells = (1..9).map { tc.engine.sim.Pos(it, 2) }
+        val g = flightLine(board, tc.engine.sim.Motion.Travel(0, cells, "charge"), me)
+        assertTrue(g.size >= 33)
+        assertTrue(g.filter { it.x in 4.0..7.0 }.all { it.y >= 5.0 }); assertEquals(0.0, g.first().y, 1e-4); assertEquals(0.0, g.last().y, 1e-4)
+        // half the 8 inches are plain movement: the dice begin half way along the flight
+        assertEquals((g.size - 1) / 2, flightSplit(RouteDraw(cells.first(), cells.drop(1), 4, "", flight = g)))
+    }
+
     @Test fun anotherPromptDropsWhatIsBeingLaid() {
         layer.lay({ tap(null, Pt(100, 100), false) }) { path = it }
         layer.reset()
