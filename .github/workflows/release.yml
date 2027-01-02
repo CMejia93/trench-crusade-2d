@@ -1,18 +1,19 @@
-# BUILD-20: publishes the APK as a GitHub Release every 4 hours (01:00, 05:00, 09:00, 13:00, 17:00 and 21:00 Lima time; Lima is UTC-5 all year; Christian, 2026-12-19)
+# BUILD-20: publishes the APK as a GitHub Release every 8 hours (05:17, 13:17 and 21:17 Lima time; Lima is UTC-5 all year; Christian, 2027-01-02)
 # when main has code newer than the latest release and its "CI" run passed, and on
 # demand (Actions > Release > Run workflow). The app's update check (BUILD-3c) reads the
 # latest release and shows a banner when its tag, v0.<minor>.<commit count>, is newer than the installed build. The APK is signed with the same
 # stable key as the CI APKs (secrets TC_KEYSTORE_*), so it installs over them. Every release is public.
 # This workflow builds the APK but does not run the tests again: it publishes only a commit whose "CI" run succeeded.
 # Each scheduled run only checks: with nothing new on main since the latest release it stops after a few seconds without building.
-# GitHub can start scheduled runs late (sometimes by an hour or more), so a release can come later than the times above; a run by hand is never late.
-# The nightly "Slow tests" (slow-tests.yml) start at 04:00 Lima, an hour before the 05:00 run. Before deciding, the release waits
+# GitHub can start scheduled runs hours late or skip them (of the six a day this had until 2027-01-02, about three ran), most of all on the hour, hence minute 17;
+# so a release can come later than the times above. A run by hand does not wait for the schedule.
+# The nightly "Slow tests" (slow-tests.yml) start at 04:00 Lima, before the 05:17 run. Before deciding, the release waits
 # (up to 50 minutes) for a "Slow tests" run on main that is still queued or running, and holds the release when the newest finished one failed on the same code.
 name: Release
 
 on:
   schedule:
-    - cron: '0 2,6,10,14,18,22 * * *'   # every 4 hours, including 05:00 Lima (Christian, 2026-12-18; every 4 hours since 2026-12-19)
+    - cron: '17 2,10,18 * * *'   # every 8 hours, including 05:17 Lima (Christian, 2027-01-02; every 4 hours before)
   workflow_dispatch:
     inputs:
       notes:
